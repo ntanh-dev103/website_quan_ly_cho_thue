@@ -31,6 +31,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService customUserDetailsService;
+    private final IdempotencyFilter idempotencyFilter;
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
@@ -63,7 +64,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/categories/**", "/api/categories").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**", "/api/products").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/rental/calculate", "/api/rental/**").permitAll()
-                        .requestMatchers("/api/contracts/**").permitAll()
+                        .requestMatchers("/api/contracts/**").authenticated()
                         .requestMatchers("/api/inventory/**").hasAnyRole("MERCHANT", "ADMIN")
                         .requestMatchers("/api/merchant/**").hasAnyRole("MERCHANT", "ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -73,6 +74,7 @@ public class SecurityConfig {
 
         http.authenticationProvider(authenticationProvider());
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(idempotencyFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -88,7 +90,7 @@ public class SecurityConfig {
                 .filter(s -> !s.isEmpty())
                 .toList();
         configuration.setAllowedOrigins(origins);
-        configuration.setAllowedOriginPatterns(java.util.List.of("http://localhost:*", "http://127.0.0.1:*", "https://*"));
+        configuration.setAllowedOriginPatterns(java.util.List.of("http://localhost:*", "http://127.0.0.1:*"));
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of("*"));
         configuration.setAllowCredentials(true);

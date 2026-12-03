@@ -9,14 +9,14 @@ export function PublicLayout() {
 
   if (isAuthPage) {
     return (
-      <main className="min-h-screen w-full bg-[#F7FBFF]">
+      <main className="min-h-screen w-full bg-auth-surface">
         <Outlet />
       </main>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9FAFB]">
+    <div className="min-h-screen flex flex-col bg-gray-50">
       <Navbar />
       <main className="flex-1">
         <Outlet />

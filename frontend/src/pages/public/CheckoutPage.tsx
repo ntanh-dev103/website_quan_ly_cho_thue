@@ -32,7 +32,7 @@ import { toast } from 'sonner';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, clearCart } = useGhostCartStore();
+  const { items, clearCart, voucher, setVoucher } = useGhostCartStore();
   const { user, tier, customerTier } = useAuthStore();
   const { addContract } = useContractStore();
 
@@ -56,6 +56,9 @@ export function CheckoutPage() {
   const [signatureType, setSignatureType] = useState<'EKYC' | 'DRAW'>('EKYC');
   const [hasDrawnSignature, setHasDrawnSignature] = useState(false);
 
+  // Mã hợp đồng nháp phải ổn định qua các lần re-render (trước đây Math.random() nằm trong JSX)
+  const [draftContractCode] = useState(() => `HD-2026-${Math.floor(1000 + Math.random() * 9000)}`);
+
   // Canvas for hand-drawn signature
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -76,9 +79,35 @@ export function CheckoutPage() {
   const rawRentFee = items.reduce((sum, item) => sum + item.product.pricePerDay * item.days, 0);
   const rawDeposit = items.reduce((sum, item) => sum + Math.round(item.product.depositAmount * depositRate), 0);
   const shippingFee = shippingMethod === 'EXPRESS' ? 60000 : shippingMethod === 'STANDARD' ? 30000 : 0;
-  const totalInitialPayment = rawRentFee + rawDeposit + shippingFee;
+
+  // Voucher đến từ store (giữ được khi điều hướng từ giỏ hàng sang đây)
+  const voucherDiscount = (() => {
+    if (!voucher) return 0;
+    if (voucher.type === 'fixed') return Math.min(rawRentFee, voucher.amount);
+    if (voucher.type === 'percent') return Math.min(rawRentFee * voucher.amount, 300000);
+    return 0;
+  })();
+
+  const totalInitialPayment = Math.max(0, rawRentFee - voucherDiscount) + rawDeposit + shippingFee;
 
   // Canvas drawing handlers
+  /**
+   * Canvas có width cố định 550px nhưng hiển thị co giãn theo CSS `w-full`.
+   * Phải quy đổi toạ độ con trỏ về hệ toạ độ nội bộ của canvas, nếu không
+   * nét vẽ bị lệch vị trí trên mobile/tablet.
+   */
+  const getCanvasPoint = (
+    canvas: HTMLCanvasElement,
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+  };
+
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -86,10 +115,7 @@ export function CheckoutPage() {
     if (!ctx) return;
 
     setIsDrawing(true);
-    setHasDrawnSignature(true);
-    const rect = canvas.getBoundingClientRect();
-    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+    const { x, y } = getCanvasPoint(canvas, e);
 
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -105,9 +131,9 @@ export function CheckoutPage() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+    const { x, y } = getCanvasPoint(canvas, e);
+    // Chỉ đánh dấu "đã ký" khi thực sự có nét vẽ, tránh chạm nhầm được coi là hợp lệ
+    setHasDrawnSignature(true);
 
     ctx.lineTo(x, y);
     ctx.stroke();
@@ -159,13 +185,27 @@ export function CheckoutPage() {
 
       for (const item of items) {
         const startDate = item.startDate || now.toISOString();
-        const endDate = item.endDate || new Date(now.getTime() + item.days * 86400000).toISOString();
+        const startMs = new Date(startDate).getTime();
+        const endDate = (!isNaN(startMs) && item.days > 0)
+          ? new Date(startMs + item.days * 86400000).toISOString()
+          : (item.endDate || new Date(now.getTime() + item.days * 86400000).toISOString());
+
         const itemRent = item.product.pricePerDay * item.days;
         const itemDeposit = Math.round(item.product.depositAmount * depositRate);
+        const allocatedDiscount = items.length === 1 
+          ? voucherDiscount 
+          : Math.round((itemRent / Math.max(1, rawRentFee)) * voucherDiscount);
+        const effectiveRentalFee = Math.max(0, itemRent - allocatedDiscount);
+        const itemTotal = effectiveRentalFee + itemDeposit + shippingFee;
+
+        const voucherNote = voucher 
+          ? `[Voucher: ${voucher.code} - Giảm ${formatCurrency(allocatedDiscount)}]` 
+          : '';
+        const fullNote = [note?.trim(), voucherNote].filter(Boolean).join(' | ');
 
         // 1. Call Backend to create contract
         const contractRes = await contractApi.createContract({
-          productId: Number(item.product.id) || 1,
+          productId: item.product.id,
           quantity: 1,
           startDate,
           endDate,
@@ -173,7 +213,7 @@ export function CheckoutPage() {
           deliveryAddress: address,
           deliveryFee: shippingFee,
           customerTier: activeTier,
-          note,
+          note: fullNote || undefined,
         });
 
         // 2. Immediate auto-deposit confirmation if user pays now
@@ -195,10 +235,10 @@ export function CheckoutPage() {
           startDate,
           endDate,
           totalDays: item.days,
-          rentalFee: itemRent,
+          rentalFee: effectiveRentalFee,
           depositAmount: itemDeposit,
           deliveryFee: shippingFee,
-          totalAmount: itemRent + itemDeposit + shippingFee,
+          totalAmount: itemTotal,
           status: 'ACTIVE',
           createdAt: now.toISOString(),
           deliveryAddress: address,
@@ -219,8 +259,9 @@ export function CheckoutPage() {
         description: `Đã kích hoạt hợp đồng và bảo chứng qua RentHub Escrow.`,
         duration: 5000,
       });
-    } catch {
-      toast.error('Có lỗi xảy ra khi xác nhận hợp đồng. Vui lòng thử lại!');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Có lỗi xảy ra khi xác nhận hợp đồng. Vui lòng kiểm tra lại!';
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -296,8 +337,9 @@ export function CheckoutPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
-                    <label className="font-semibold text-gray-700 block mb-1">Họ và tên người nhận</label>
+                    <label htmlFor="checkout-recipient-name" className="font-semibold text-gray-700 block mb-1">Họ và tên người nhận</label>
                     <input
+                      id="checkout-recipient-name"
                       type="text"
                       required
                       value={recipientName}
@@ -307,8 +349,9 @@ export function CheckoutPage() {
                   </div>
 
                   <div>
-                    <label className="font-semibold text-gray-700 block mb-1">Số điện thoại liên hệ</label>
+                    <label htmlFor="checkout-phone" className="font-semibold text-gray-700 block mb-1">Số điện thoại liên hệ</label>
                     <input
+                      id="checkout-phone"
                       type="tel"
                       required
                       value={phone}
@@ -318,8 +361,9 @@ export function CheckoutPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="font-semibold text-gray-700 block mb-1">Địa chỉ giao nhận thiết bị tận nơi</label>
+                    <label htmlFor="checkout-address" className="font-semibold text-gray-700 block mb-1">Địa chỉ giao nhận thiết bị tận nơi</label>
                     <input
+                      id="checkout-address"
                       type="text"
                       required
                       value={address}
@@ -329,8 +373,9 @@ export function CheckoutPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="font-semibold text-gray-700 block mb-1">Ghi chú cho Merchant / Đơn vị giao hàng</label>
+                    <label htmlFor="checkout-note" className="font-semibold text-gray-700 block mb-1">Ghi chú cho Merchant / Đơn vị giao hàng</label>
                     <input
+                      id="checkout-note"
                       type="text"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
@@ -512,7 +557,7 @@ export function CheckoutPage() {
                   <div className="flex justify-between items-center text-gray-600">
                     <span className="flex items-center gap-1">
                       Tiền đặt cọc ({Math.round(depositRate * 100)}%):
-                      <span className="text-[10px] bg-primary-100 text-primary-800 px-1.5 py-0.2 rounded font-bold">
+                      <span className="text-[10px] bg-primary-100 text-primary-800 px-1.5 py-0.5 rounded font-bold">
                         Hạng {activeTier}
                       </span>
                     </span>
@@ -529,6 +574,23 @@ export function CheckoutPage() {
                     <p className="text-[11px] text-emerald-700 font-medium bg-emerald-50 p-2 rounded-lg border border-emerald-200">
                       ✨ Bạn đã được giảm {Math.round((0.40 - depositRate) * 100)}% tiền cọc nhờ đặc quyền hội viên {activeTier}!
                     </p>
+                  )}
+
+                  {voucher && (
+                    <div className="flex justify-between items-center text-emerald-700">
+                      <span className="flex items-center gap-1">
+                        <span>Voucher {voucher.code}</span>
+                        <button
+                          type="button"
+                          onClick={() => setVoucher(null)}
+                          className="p-0.5 rounded text-gray-400 hover:text-rose-600 cursor-pointer"
+                          aria-label={`Bỏ voucher ${voucher.code}`}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </span>
+                      <span className="font-semibold">-{formatCurrency(voucherDiscount)}</span>
+                    </div>
                   )}
 
                   <div className="flex justify-between text-gray-600">
@@ -619,7 +681,7 @@ export function CheckoutPage() {
                   HỢP ĐỒNG CHO THUÊ THIẾT BỊ ĐIỆN TỬ
                 </p>
                 <p className="text-[11px] text-gray-500">
-                  Số: <span className="font-mono font-bold text-primary-700">HD-2026-{Math.floor(1000 + Math.random() * 9000)}</span> • Ngày ký: {new Date().toLocaleDateString('vi-VN')}
+                  Số: <span className="font-mono font-bold text-primary-700">{signedContract?.contractCode || draftContractCode}</span> • Ngày ký: {new Date().toLocaleDateString('vi-VN')}
                 </p>
               </div>
 

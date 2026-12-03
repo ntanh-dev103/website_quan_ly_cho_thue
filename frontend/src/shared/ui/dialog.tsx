@@ -35,7 +35,9 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
-        'grid w-full max-w-lg gap-4 border border-gray-200 bg-white p-6 shadow-2xl rounded-2xl',
+        // w-full khiến dialog dính sát viền trên màn hình 375px
+        'grid w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto gap-4',
+        'border border-gray-200 bg-white p-6 shadow-2xl rounded-2xl',
         'animate-scale-in',
         className
       )}

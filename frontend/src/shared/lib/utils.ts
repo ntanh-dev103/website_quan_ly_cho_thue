@@ -33,6 +33,13 @@ export function formatDate(date: Date | string): string {
 }
 
 /**
+ * Ảnh thay thế khi sản phẩm chưa có ảnh.
+ * Dùng chung để mọi nơi render ảnh đều an toàn với `images` rỗng/undefined.
+ */
+export const FALLBACK_PRODUCT_IMAGE =
+  'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80';
+
+/**
  * Simulates async delay for mock operations.
  */
 export function sleep(ms: number): Promise<void> {

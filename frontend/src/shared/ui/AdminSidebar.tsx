@@ -4,7 +4,12 @@ import { useAuthStore } from '@/entities/user/useAuthStore';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  /** Gọi khi điều hướng — dùng để đóng drawer trên mobile */
+  onNavigate?: () => void;
+}
+
+export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
   const { logout } = useAuthStore();
   const pendingMerchantsCount = 5; // Mock PENDING count
 
@@ -18,7 +23,7 @@ export function AdminSidebar() {
   ];
 
   return (
-    <aside className="w-64 bg-[#0F172A] text-slate-300 flex flex-col h-full shrink-0">
+    <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col h-full shrink-0">
       <div className="p-6">
         <h2 className="text-2xl font-bold tracking-tight text-white">Admin<span className="text-blue-500">Panel</span></h2>
         <p className="text-xs text-slate-500 mt-1">Super Administrator</p>
@@ -37,6 +42,7 @@ export function AdminSidebar() {
               <NavLink
                 to={item.to}
                 end={item.exact}
+                onClick={onNavigate}
                 className={({ isActive }) => cn(
                   "flex items-center px-4 py-3 rounded-xl transition-all duration-200 group relative",
                   isActive 

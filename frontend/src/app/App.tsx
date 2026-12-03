@@ -16,7 +16,8 @@ export function App() {
           <MerchantRoutes />
           <AdminRoutes />
         </Suspense>
-        <DemoWidget />
+        {/* Chỉ tồn tại ở môi trường dev: cho phép đổi role/tier để trình diễn */}
+        {import.meta.env.DEV && <DemoWidget />}
       </BrowserRouter>
       <Toaster
         position="top-right"

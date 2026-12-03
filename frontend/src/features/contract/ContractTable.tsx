@@ -119,7 +119,7 @@ export function ContractTable({ contracts, onReportDamage, onApprove, onReject }
           );
         }
 
-        if (item.status === 'RENTING') {
+        if (item.status === 'RENTING' || item.status === 'ACTIVE') {
           return (
             <span className="text-xs text-blue-600 font-semibold flex items-center gap-1">
               Khách đang giữ máy

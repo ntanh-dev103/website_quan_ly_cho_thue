@@ -7,6 +7,7 @@ interface CategoryStore {
   setCategories: (cats: Category[]) => void;
   addCategory: (cat: Category) => void;
   updateCategory: (id: string, data: Partial<Category>) => void;
+  deleteCategory: (id: string) => void;
 }
 
 export const useCategoryStore = create<CategoryStore>((set) => ({
@@ -18,10 +19,25 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
     categories: [...state.categories, cat]
   })),
 
-  updateCategory: (_id, _data) => set((state) => {
-    // Recursive update for nested categories is complex, 
-    // for simplicity in Demo we assume flat or just root level updates, 
-    // but Dnd-kit will likely require replacing the whole tree via setCategories.
-    return state;
-  }),
+  updateCategory: (id, data) => set((state) => ({
+    categories: state.categories.map((c) => {
+      if (c.id === id) return { ...c, ...data };
+      if (c.children) {
+        return {
+          ...c,
+          children: c.children.map((child) => child.id === id ? { ...child, ...data } : child),
+        };
+      }
+      return c;
+    }),
+  })),
+
+  deleteCategory: (id) => set((state) => ({
+    categories: state.categories
+      .filter((c) => c.id !== id)
+      .map((c) => ({
+        ...c,
+        children: c.children ? c.children.filter((child) => child.id !== id) : [],
+      })),
+  })),
 }));

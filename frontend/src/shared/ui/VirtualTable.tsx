@@ -36,18 +36,29 @@ export function VirtualTable<T>({
       className={`overflow-auto border border-gray-200 rounded-xl bg-white ${className}`}
       style={{ maxHeight: '600px' }}
     >
-      <div className="w-full text-sm text-left min-w-[720px]">
+      <div
+        className="w-full text-sm text-left min-w-[720px]"
+        role="table"
+        aria-rowcount={data.length}
+        aria-colcount={columns.length}
+      >
         {/* Table Header */}
-        <div className="bg-gray-50/90 backdrop-blur-xs sticky top-0 z-10 border-b border-gray-200 flex w-full">
-          {columns.map((col, index) => (
-            <div 
-              key={index} 
-              className="py-3.5 px-4 font-semibold text-gray-700 shrink-0 select-none flex items-center"
-              style={{ width: col.width || `${100 / columns.length}%` }}
-            >
-              {col.header}
-            </div>
-          ))}
+        <div
+          className="bg-gray-50/90 backdrop-blur-xs sticky top-0 z-10 border-b border-gray-200 flex w-full"
+          role="rowgroup"
+        >
+          <div className="flex w-full" role="row">
+            {columns.map((col, index) => (
+              <div
+                key={index}
+                role="columnheader"
+                className="py-3.5 px-4 font-semibold text-gray-700 shrink-0 select-none flex items-center"
+                style={{ width: col.width || `${100 / columns.length}%` }}
+              >
+                {col.header}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Table Body */}
@@ -57,6 +68,7 @@ export function VirtualTable<T>({
           </div>
         ) : (
           <div
+            role="rowgroup"
             style={{
               height: `${rowVirtualizer.getTotalSize()}px`,
               position: 'relative',
@@ -68,6 +80,8 @@ export function VirtualTable<T>({
               return (
                 <div
                   key={virtualRow.index}
+                  role="row"
+                  aria-rowindex={virtualRow.index + 1}
                   className="border-b border-gray-100 hover:bg-slate-50/70 transition-colors absolute top-0 left-0 w-full flex items-center"
                   style={{
                     height: `${virtualRow.size}px`,
@@ -75,8 +89,9 @@ export function VirtualTable<T>({
                   }}
                 >
                   {columns.map((col, colIndex) => (
-                    <div 
-                      key={colIndex} 
+                    <div
+                      key={colIndex}
+                      role="cell"
                       className="py-2.5 px-4 shrink-0 flex items-center overflow-hidden"
                       style={{ width: col.width || `${100 / columns.length}%` }}
                     >

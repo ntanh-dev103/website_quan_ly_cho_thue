@@ -121,7 +121,7 @@ export function PromotionsPopover() {
       >
         <Tag className="h-3.5 w-3.5 text-amber-500 fill-amber-100" />
         <span className="hidden sm:inline">Khuyến mãi</span>
-        <span className="bg-rose-500 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider animate-pulse">
+        <span className="bg-rose-500 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse">
           Hot
         </span>
       </button>
@@ -183,7 +183,7 @@ export function PromotionsPopover() {
                           {v.code}
                         </span>
                         {v.badge && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-100 text-rose-700">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
                             {v.badge}
                           </span>
                         )}

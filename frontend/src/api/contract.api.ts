@@ -56,54 +56,32 @@ export interface ContractResponseDto {
 }
 
 export const contractApi = {
-  createContract: async (req: CreateContractReq): Promise<ContractResponseDto> => {
-    try {
-      const res = await axiosClient.post('/contracts', req);
-      return res.data?.data ?? res.data;
-    } catch {
-      // Fallback for resilient local demo
-      const id = Date.now();
-      return {
-        id,
-        customerId: Number(req.customerId) || 1,
-        customerName: 'Khách hàng',
-        startDate: req.startDate,
-        endDate: req.endDate,
-        totalRentFee: 1500000,
-        depositAmount: 2000000,
-        penaltyFee: 0,
-        compensationFee: 0,
-        paymentMethod: req.paymentMethod,
-        status: 'PENDING_DEPOSIT',
-        escrowStatus: 'HELD',
-        deliveryAddress: req.deliveryAddress || 'Hà Nội, Việt Nam',
-        deliveryFee: req.deliveryFee || 0,
-        productId: Number(req.productId) || 1,
-        productName: 'Thiết bị thuê',
-      };
+  // Không nuốt lỗi: nếu backend từ chối thì UI phải biết, không được báo thành công giả
+  createContract: async (req: CreateContractReq, idempotencyKey?: string): Promise<ContractResponseDto> => {
+    let cleanProductId: number | undefined = undefined;
+    if (typeof req.productId === 'number') {
+      cleanProductId = req.productId;
+    } else if (typeof req.productId === 'string') {
+      const match = req.productId.match(/\d+/);
+      if (match) {
+        cleanProductId = parseInt(match[0], 10);
+      }
     }
+
+    const payload = {
+      ...req,
+      productId: cleanProductId ?? req.productId,
+    };
+
+    const key = idempotencyKey || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined);
+    const headers = key ? { 'Idempotency-Key': key } : undefined;
+    const res = await axiosClient.post('/contracts', payload, { headers });
+    return res.data?.data ?? res.data;
   },
 
   depositContract: async (id: number | string): Promise<ContractResponseDto> => {
-    try {
-      const res = await axiosClient.put(`/contracts/${id}/deposit`);
-      return res.data?.data ?? res.data;
-    } catch {
-      return {
-        id,
-        customerId: 1,
-        customerName: 'Khách hàng',
-        startDate: new Date().toISOString(),
-        endDate: new Date(Date.now() + 86400000 * 3).toISOString(),
-        totalRentFee: 1500000,
-        depositAmount: 2000000,
-        penaltyFee: 0,
-        compensationFee: 0,
-        paymentMethod: 'VNPAY_QR',
-        status: 'ACTIVE',
-        escrowStatus: 'HELD',
-      };
-    }
+    const res = await axiosClient.put(`/contracts/${id}/deposit`);
+    return res.data?.data ?? res.data;
   },
 
   handoverContract: async (id: number | string): Promise<ContractResponseDto> => {
@@ -112,49 +90,13 @@ export const contractApi = {
   },
 
   returnItems: async (id: number | string, req: { actualReturnDate?: string }): Promise<ContractResponseDto> => {
-    try {
-      const res = await axiosClient.post(`/contracts/${id}/return-items`, req);
-      return res.data?.data ?? res.data;
-    } catch {
-      return {
-        id,
-        customerId: 1,
-        customerName: 'Khách hàng',
-        startDate: new Date().toISOString(),
-        endDate: new Date().toISOString(),
-        totalRentFee: 1500000,
-        depositAmount: 2000000,
-        penaltyFee: 0,
-        compensationFee: 0,
-        paymentMethod: 'VNPAY_QR',
-        status: 'RETURNED',
-        escrowStatus: 'HELD',
-      };
-    }
+    const res = await axiosClient.post(`/contracts/${id}/return-items`, req);
+    return res.data?.data ?? res.data;
   },
 
   assessDamage: async (id: number | string, req: DamageAssessmentReq): Promise<ContractResponseDto> => {
-    try {
-      const res = await axiosClient.post(`/contracts/${id}/damage-assessment`, req);
-      return res.data?.data ?? res.data;
-    } catch {
-      return {
-        id,
-        customerId: 1,
-        customerName: 'Khách hàng',
-        startDate: new Date().toISOString(),
-        endDate: new Date().toISOString(),
-        totalRentFee: 1500000,
-        depositAmount: 2000000,
-        penaltyFee: 0,
-        compensationFee: req.compensationFee || 0,
-        paymentMethod: 'VNPAY_QR',
-        status: 'COMPLETED',
-        escrowStatus: 'RELEASED',
-        refundAmount: Math.max(0, 2000000 - (req.compensationFee || 0)),
-        damageAssessmentNotes: req.notes,
-      };
-    }
+    const res = await axiosClient.post(`/contracts/${id}/damage-assessment`, req);
+    return res.data?.data ?? res.data;
   },
 
   getContracts: async (params?: { customerId?: number; status?: string; page?: number; size?: number }) => {

@@ -35,7 +35,7 @@ public class RentalCalculationServiceImpl implements RentalCalculationService {
         double pricePerDay = product.getRentPrice() != null ? product.getRentPrice() : 0.0;
         double rentalFee = pricePerDay * days;
 
-        double baseDeposit = product.getDepositPrice() != null ? product.getDepositPrice() : (pricePerDay * 10);
+        double baseDeposit = product.getDepositPrice() != null ? product.getDepositPrice() : (pricePerDay * 5);
 
         String tier = request.getCustomerTier() != null ? request.getCustomerTier().toUpperCase().trim() : "C1";
         double depositRate;

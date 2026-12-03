@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Sparkles, TrendingUp, Zap } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { formatCurrency } from '@/shared/lib/utils';
-import { useAuthStore } from '@/entities/user/useAuthStore';
 import { toast } from 'sonner';
 
 interface CommissionRateCardProps {
@@ -19,21 +18,26 @@ const TIERS_CONFIG = [
 ];
 
 export function CommissionRateCard({ currentTier = 'M1', commissionRate = 0.15, onUpgrade }: CommissionRateCardProps) {
-  const { updateTier } = useAuthStore();
   const [revenueSim, setRevenueSim] = useState<number>(30000000); // 30tr simulation default
 
   const activeTier = currentTier.toUpperCase();
   const currentConfig = TIERS_CONFIG.find(t => t.tier === activeTier) || TIERS_CONFIG[0];
-  const nextTierConfig = TIERS_CONFIG.find(t => t.tier === 'M2');
+  const currentIndex = TIERS_CONFIG.findIndex(t => t.tier === currentConfig.tier);
+  // Hạng kế tiếp phải suy ra từ hạng hiện tại — không hardcode M2 (M3/M4 sẽ bị "hạ hạng")
+  const nextTierConfig =
+    currentIndex >= 0 && currentIndex < TIERS_CONFIG.length - 1
+      ? TIERS_CONFIG[currentIndex + 1]
+      : null;
 
   const currentFee = Math.round(revenueSim * currentConfig.rate);
   const nextFee = nextTierConfig ? Math.round(revenueSim * nextTierConfig.rate) : currentFee;
   const savings = Math.max(0, currentFee - nextFee);
 
+  // Nâng hạng phải do backend xét duyệt — client chỉ gửi yêu cầu, không tự đổi tier
   const handleQuickUpgrade = () => {
-    updateTier('M2');
-    toast.success('Chúc mừng! Đã nâng hạng thành công lên M2 Pro!', {
-      description: 'Phí hoa hồng sàn của bạn đã được giảm từ 15% xuống 10%. Đã mở khóa tính năng Tự động duyệt đơn (Auto-Approve).',
+    if (!nextTierConfig) return;
+    toast.info(`Đã gửi yêu cầu nâng hạng ${nextTierConfig.tier} - ${nextTierConfig.name}`, {
+      description: `Mức hoa hồng ${Math.round(nextTierConfig.rate * 100)}% và giới hạn "${nextTierConfig.limit}" sẽ áp dụng sau khi hồ sơ được duyệt.`,
     });
     if (onUpgrade) onUpgrade();
   };
@@ -57,13 +61,13 @@ export function CommissionRateCard({ currentTier = 'M1', commissionRate = 0.15, 
           </p>
         </div>
 
-        {activeTier === 'M1' && (
+        {nextTierConfig && (
           <Button
             onClick={handleQuickUpgrade}
             className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-md gap-1.5 self-start sm:self-auto shrink-0"
           >
             <Sparkles className="h-4 w-4" />
-            Nâng cấp lên M2 Pro (10%)
+            Yêu cầu nâng hạng {nextTierConfig.tier} ({Math.round(nextTierConfig.rate * 100)}%)
           </Button>
         )}
       </div>

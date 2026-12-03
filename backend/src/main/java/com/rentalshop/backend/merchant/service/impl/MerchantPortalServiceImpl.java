@@ -125,6 +125,16 @@ public class MerchantPortalServiceImpl implements MerchantPortalService {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hợp đồng #" + contractId));
 
+        if (merchantId != null) {
+            boolean belongsToMerchant = contract.getDetails() != null && contract.getDetails().stream().anyMatch(d ->
+                    d.getItem() != null && d.getItem().getProduct() != null && d.getItem().getProduct().getMerchant() != null
+                            && merchantId.equals(d.getItem().getProduct().getMerchant().getId())
+            );
+            if (!belongsToMerchant) {
+                throw new BadRequestException("Bạn không sở hữu sản phẩm nào trong hợp đồng này");
+            }
+        }
+
         if (contract.getStatus() != ContractStatus.PENDING_DEPOSIT && contract.getStatus() != ContractStatus.DRAFT && contract.getStatus() != ContractStatus.PENDING) {
             throw new BadRequestException("Hợp đồng này không ở trạng thái chờ duyệt");
         }
@@ -148,6 +158,16 @@ public class MerchantPortalServiceImpl implements MerchantPortalService {
     public ContractResponse rejectContract(Long contractId, Long merchantId, String reason) {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hợp đồng #" + contractId));
+
+        if (merchantId != null) {
+            boolean belongsToMerchant = contract.getDetails() != null && contract.getDetails().stream().anyMatch(d ->
+                    d.getItem() != null && d.getItem().getProduct() != null && d.getItem().getProduct().getMerchant() != null
+                            && merchantId.equals(d.getItem().getProduct().getMerchant().getId())
+            );
+            if (!belongsToMerchant) {
+                throw new BadRequestException("Bạn không sở hữu sản phẩm nào trong hợp đồng này");
+            }
+        }
 
         if (contract.getStatus() == ContractStatus.COMPLETED || contract.getStatus() == ContractStatus.CANCELED) {
             throw new BadRequestException("Không thể từ chối hợp đồng đã kết thúc");

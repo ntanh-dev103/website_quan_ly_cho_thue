@@ -10,6 +10,7 @@ export type ContractStatus =
   | 'RENTING' 
   | 'RETURNED' 
   | 'COMPLETED' 
+  | 'CANCELED'
   | 'CANCELLED' 
   | 'OVERDUE';
 

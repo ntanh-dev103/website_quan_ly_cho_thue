@@ -58,10 +58,9 @@ export function AdminTiers() {
         description: `Tỷ lệ mới: ${editRate}% • Hạn mức: ${editLimits}`,
       });
       setEditingTier(null);
-    } catch {
-      setTierConfigs(prev => prev.map(t => t.id === editingTier.id ? { ...t, rate: editRate, maxLimits: editLimits.trim() } : t));
-      toast.success(`Cập nhật cấu hình hạng ${editingTier.name} thành công! (Mock update)`);
-      setEditingTier(null);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Cập nhật cấu hình biểu phí thất bại. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     } finally {
       setIsSaving(false);
     }
@@ -134,7 +133,7 @@ export function AdminTiers() {
                       }`}>
                         <Percent className="h-3.5 w-3.5" />
                         {t.rate}%
-                        {t.rate === 0 && <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold ml-1">Miễn cọc</span>}
+                        {t.rate === 0 && <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold ml-1">Miễn cọc</span>}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-600 font-medium">{t.maxLimits}</td>

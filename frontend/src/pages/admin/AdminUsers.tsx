@@ -71,10 +71,9 @@ export function AdminUsers() {
       await adminApi.toggleUserStatus(user.id);
       setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isActive: !u.isActive } : u));
       toast.success(`Đã ${action} tài khoản thành công!`);
-    } catch {
-      // Local fallback
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isActive: !u.isActive } : u));
-      toast.success(`Đã ${action} tài khoản thành công! (Mock update)`);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || `Không thể ${action.toLowerCase()} tài khoản. Vui lòng kiểm tra lại.`;
+      toast.error(msg);
     }
   };
 
@@ -109,19 +108,9 @@ export function AdminUsers() {
 
       toast.success(`Cập nhật Tier cho @${selectedUser.username} thành công!`);
       setSelectedUser(null);
-    } catch {
-      setUsers(prev => prev.map(u => {
-        if (u.id === selectedUser.id) {
-          return {
-            ...u,
-            customerTier: selectedCustomerTier as any,
-            merchantTier: selectedMerchantTier as any,
-          };
-        }
-        return u;
-      }));
-      toast.success(`Cập nhật Tier thành công! (Mock)`);
-      setSelectedUser(null);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Cập nhật phân hạng người dùng thất bại. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     } finally {
       setIsUpdatingTier(false);
     }

@@ -94,7 +94,8 @@ export function RentalCalculator({ product }: RentalCalculatorProps) {
     setIsCalculating(true);
     const timer = setTimeout(() => {
       catalogApi.calculateRental({
-        productId: Number(product.id),
+        // Giữ nguyên ID gốc (mock dùng "prod-1") — Number() sẽ tạo NaN và làm sai giá/cọc
+        productId: product.id,
         startDate,
         endDate,
         deliveryAddress: deliveryAddress.trim() || undefined,
@@ -273,7 +274,7 @@ export function RentalCalculator({ product }: RentalCalculatorProps) {
                 <div className="flex flex-col">
                   <div className="flex items-center gap-1.5">
                     <span>Tiền đặt cọc</span>
-                    <span className="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-primary-100 text-primary-700">
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700">
                       {calcResult?.tierBadge || (tier === 'C4' ? '💎 C4 (0đ)' : `${tier} (40%)`)}
                     </span>
                   </div>
@@ -370,7 +371,8 @@ export function RentalCalculator({ product }: RentalCalculatorProps) {
       </div>
 
       {/* Mobile Fixed CTA Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 p-3.5 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl z-40">
+      {/* thanh cố định đáy: chừa safe-area trên iPhone để không bị thanh home che */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl z-40">
         <div className="flex items-center justify-between max-w-7xl mx-auto gap-3">
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] text-gray-400 font-semibold uppercase">Tổng ban đầu ({days} ngày)</span>

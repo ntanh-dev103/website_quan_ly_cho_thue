@@ -92,6 +92,8 @@ export function MerchantRegisterForm() {
       try {
         await register(
           {
+            fullName: ownerName,
+            phone,
             companyName: `Shop ${ownerName}`,
             taxCode: 'CANHAN',
             email,
@@ -136,31 +138,31 @@ export function MerchantRegisterForm() {
     <div className="space-y-4">
       {/* Title */}
       <div className="space-y-1 mb-4 text-left">
-        <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
           Kênh đối tác cho thuê
         </h2>
-        <p className="text-xs text-[#64748B]">
+        <p className="text-xs text-slate-500">
           Đăng ký để tiếp cận hàng triệu khách thuê trên toàn quốc.
         </p>
       </div>
 
       {/* 2-Tier Selector: Đối tác B2B vs Đối tác Cá nhân */}
-      <div className="grid grid-cols-2 gap-2 p-1.5 bg-[#F1F5F9] rounded-2xl border border-[#D7E5F0]">
+      <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl border border-auth-line">
         <button
           type="button"
           onClick={() => setPartnerTier('b2b')}
           className={cn(
             'flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer text-center',
             partnerTier === 'b2b'
-              ? 'bg-white text-[#8B5CF6] shadow-sm font-bold border border-[#D7E5F0]'
-              : 'text-[#64748B] hover:text-[#0F172A]'
+              ? 'bg-white text-violet-500 shadow-sm font-bold border border-auth-line'
+              : 'text-slate-500 hover:text-slate-900'
           )}
         >
           <div className="flex items-center gap-1.5 text-xs font-bold">
-            <Building2 className="h-4 w-4 text-[#8B5CF6]" />
+            <Building2 className="h-4 w-4 text-violet-500" />
             <span>Đối tác B2B</span>
           </div>
-          <span className="text-[10px] text-[#64748B] mt-0.5">Doanh nghiệp · Phí sàn 2%</span>
+          <span className="text-[10px] text-slate-500 mt-0.5">Doanh nghiệp · Phí sàn 2%</span>
         </button>
 
         <button
@@ -169,15 +171,15 @@ export function MerchantRegisterForm() {
           className={cn(
             'flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer text-center',
             partnerTier === 'individual'
-              ? 'bg-white text-[#2563EB] shadow-sm font-bold border border-[#D7E5F0]'
-              : 'text-[#64748B] hover:text-[#0F172A]'
+              ? 'bg-white text-blue-600 shadow-sm font-bold border border-auth-line'
+              : 'text-slate-500 hover:text-slate-900'
           )}
         >
           <div className="flex items-center gap-1.5 text-xs font-bold">
-            <User className="h-4 w-4 text-[#2563EB]" />
+            <User className="h-4 w-4 text-blue-600" />
             <span>Đối tác Cá nhân</span>
           </div>
-          <span className="text-[10px] text-[#64748B] mt-0.5">Shop nhỏ / Freelancer</span>
+          <span className="text-[10px] text-slate-500 mt-0.5">Shop nhỏ / Freelancer</span>
         </button>
       </div>
 
@@ -210,34 +212,34 @@ export function MerchantRegisterForm() {
           <>
             {/* Company Name */}
             <div className="space-y-1.5">
-              <Label htmlFor="merch-company" className="text-xs font-semibold text-[#0F172A]">
+              <Label htmlFor="merch-company" className="text-xs font-semibold text-slate-900">
                 Tên công ty / Doanh nghiệp
               </Label>
               <div className="relative">
-                <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+                <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   id="merch-company"
                   placeholder="Công ty Cổ phần / TNHH..."
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="pl-10 h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]/20 rounded-xl"
+                  className="pl-10 h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:ring-violet-500/20 rounded-xl"
                 />
               </div>
             </div>
 
             {/* Tax Code */}
             <div className="space-y-1.5">
-              <Label htmlFor="merch-tax" className="text-xs font-semibold text-[#0F172A]">
+              <Label htmlFor="merch-tax" className="text-xs font-semibold text-slate-900">
                 Mã số thuế (MST)
               </Label>
               <div className="relative">
-                <FileText className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+                <FileText className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   id="merch-tax"
                   placeholder="0301234567"
                   value={taxCode}
                   onChange={(e) => setTaxCode(e.target.value)}
-                  className="pl-10 h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]/20 rounded-xl"
+                  className="pl-10 h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:ring-violet-500/20 rounded-xl"
                 />
               </div>
             </div>
@@ -246,41 +248,41 @@ export function MerchantRegisterForm() {
           <>
             {/* Individual Name */}
             <div className="space-y-1.5">
-              <Label htmlFor="indiv-name" className="text-xs font-semibold text-[#0F172A]">
+              <Label htmlFor="indiv-name" className="text-xs font-semibold text-slate-900">
                 Họ tên chủ thiết bị / Tên shop
               </Label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   id="indiv-name"
                   placeholder="Nguyễn Văn A (hoặc Shop Camera Pro)"
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  className="pl-10 h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#2563EB] focus:ring-[#2563EB]/20 rounded-xl"
+                  className="pl-10 h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-blue-600/20 rounded-xl"
                 />
               </div>
             </div>
 
             {/* Phone */}
             <div className="space-y-1.5">
-              <Label htmlFor="indiv-phone" className="text-xs font-semibold text-[#0F172A]">
+              <Label htmlFor="indiv-phone" className="text-xs font-semibold text-slate-900">
                 Số điện thoại liên hệ / Zalo
               </Label>
               <div className="relative">
-                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   id="indiv-phone"
                   placeholder="0912 345 678"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="pl-10 h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#2563EB] focus:ring-[#2563EB]/20 rounded-xl"
+                  className="pl-10 h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-blue-600/20 rounded-xl"
                 />
               </div>
             </div>
 
             {/* Equipment types */}
             <div className="space-y-1.5">
-              <Label htmlFor="indiv-cat" className="text-xs font-semibold text-[#0F172A]">
+              <Label htmlFor="indiv-cat" className="text-xs font-semibold text-slate-900">
                 Ngành hàng bạn muốn cho thuê
               </Label>
               <Input
@@ -288,7 +290,7 @@ export function MerchantRegisterForm() {
                 placeholder="Ví dụ: Phương tiện, Thời trang sự kiện, Máy ảnh..."
                 value={deviceCategory}
                 onChange={(e) => setDeviceCategory(e.target.value)}
-                className="h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#2563EB] focus:ring-[#2563EB]/20 rounded-xl px-3"
+                className="h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-blue-600/20 rounded-xl px-3"
               />
             </div>
           </>
@@ -296,18 +298,18 @@ export function MerchantRegisterForm() {
 
         {/* Email */}
         <div className="space-y-1.5">
-          <Label htmlFor="merch-email" className="text-xs font-semibold text-[#0F172A]">
+          <Label htmlFor="merch-email" className="text-xs font-semibold text-slate-900">
             Email đăng ký
           </Label>
           <div className="relative">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
               id="merch-email"
               type="email"
               placeholder={partnerTier === 'b2b' ? 'doanhnghiep@congty.com' : 'email@canhan.com'}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pl-10 h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#06B6D4] focus:ring-[#06B6D4]/20 rounded-xl"
+              className="pl-10 h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20 rounded-xl"
               autoComplete="email"
             />
           </div>
@@ -315,24 +317,24 @@ export function MerchantRegisterForm() {
 
         {/* Password */}
         <div className="space-y-1.5">
-          <Label htmlFor="merch-password" className="text-xs font-semibold text-[#0F172A]">
+          <Label htmlFor="merch-password" className="text-xs font-semibold text-slate-900">
             Mật khẩu quản trị gian hàng
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
               id="merch-password"
               type={showPassword ? 'text' : 'password'}
               placeholder="Ít nhất 6 ký tự"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pl-10 pr-10 h-10 bg-white border-[#D7E5F0] text-[#0F172A] placeholder:text-slate-400 focus:border-[#06B6D4] focus:ring-[#06B6D4]/20 rounded-xl"
+              className="pl-10 pr-10 h-10 bg-white border-auth-line text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20 rounded-xl"
               autoComplete="new-password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -343,7 +345,7 @@ export function MerchantRegisterForm() {
         {/* GPKD Dropzone (Only for B2B) */}
         {partnerTier === 'b2b' && (
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-[#0F172A]">Giấy phép ĐKKD (GPKD - Tùy chọn)</Label>
+            <Label className="text-xs font-semibold text-slate-900">Giấy phép ĐKKD (GPKD - Tùy chọn)</Label>
             <div
               onDragEnter={handleDragEnter}
               onDragLeave={handleDragLeave}
@@ -352,9 +354,9 @@ export function MerchantRegisterForm() {
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-4 transition-all duration-200 cursor-pointer',
                 isDragging
-                  ? 'border-[#8B5CF6] bg-purple-50'
-                  : 'border-[#D7E5F0] bg-[#F8FAFC] hover:border-[#8B5CF6]/50',
-                file && 'border-[#8B5CF6] bg-purple-50'
+                  ? 'border-violet-500 bg-purple-50'
+                  : 'border-auth-line bg-slate-50 hover:border-violet-500/50',
+                file && 'border-violet-500 bg-purple-50'
               )}
             >
               <input
@@ -367,12 +369,12 @@ export function MerchantRegisterForm() {
 
               {file ? (
                 <div className="flex items-center gap-2.5 w-full">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-[#8B5CF6]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-violet-500">
                     <FileText className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-[#0F172A] truncate">{file.name}</p>
-                    <p className="text-[10px] text-[#64748B]">{(file.size / 1024).toFixed(1)} KB</p>
+                    <p className="text-xs font-semibold text-slate-900 truncate">{file.name}</p>
+                    <p className="text-[10px] text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>
                   </div>
                   <button
                     type="button"
@@ -380,14 +382,14 @@ export function MerchantRegisterForm() {
                       e.stopPropagation();
                       setFile(null);
                     }}
-                    className="p-1 rounded hover:bg-slate-200 text-[#64748B] hover:text-[#0F172A]"
+                    className="p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-slate-900"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-center text-xs text-[#64748B]">
-                  <Upload className="h-4 w-4 text-[#8B5CF6]" />
+                <div className="flex items-center gap-2 text-center text-xs text-slate-500">
+                  <Upload className="h-4 w-4 text-violet-500" />
                   <span>Tải ảnh GPKD (JPG, PNG tối đa 5MB)</span>
                 </div>
               )}
@@ -398,7 +400,7 @@ export function MerchantRegisterForm() {
         {/* Submit */}
         <Button 
           type="submit" 
-          className="w-full h-11 font-bold text-base bg-gradient-to-r from-[#8B5CF6] to-[#2563EB] hover:from-purple-600 hover:to-blue-600 text-white shadow-lg shadow-purple-500/20 rounded-xl mt-2 cursor-pointer border-0" 
+          className="w-full h-11 font-bold text-base bg-gradient-to-r from-violet-500 to-blue-600 hover:from-purple-600 hover:to-blue-600 text-white shadow-lg shadow-purple-500/20 rounded-xl mt-2 cursor-pointer border-0" 
           size="lg" 
           loading={isLoading}
         >
@@ -407,10 +409,10 @@ export function MerchantRegisterForm() {
       </form>
 
       {/* Navigation Links */}
-      <div className="pt-2 border-t border-[#D7E5F0] flex items-center justify-between text-xs">
+      <div className="pt-2 border-t border-auth-line flex items-center justify-between text-xs">
         <Link 
           to="/register" 
-          className="text-[#64748B] hover:text-[#0F172A] inline-flex items-center gap-1 transition-colors font-medium"
+          className="text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 transition-colors font-medium"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Đăng ký khách hàng</span>
@@ -418,7 +420,7 @@ export function MerchantRegisterForm() {
 
         <Link 
           to="/login" 
-          className="font-bold text-[#06B6D4] hover:text-[#2563EB] inline-flex items-center gap-1 transition-colors"
+          className="font-bold text-cyan-500 hover:text-blue-600 inline-flex items-center gap-1 transition-colors"
         >
           <span>Đã có tài khoản? Đăng nhập</span>
           <ArrowRight className="h-3.5 w-3.5" />

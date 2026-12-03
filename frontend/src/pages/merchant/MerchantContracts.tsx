@@ -35,43 +35,63 @@ export function MerchantContracts() {
     setLocalContracts(contracts);
   }, [contracts]);
 
+  const parseContractId = (contract: Contract): number | null => {
+    const rawDigits = contract.id.replace(/\D/g, '');
+    const num = Number(rawDigits || contract.id);
+    if (!num || isNaN(num)) {
+      return null;
+    }
+    return num;
+  };
+
   const handleApprove = async (contract: Contract) => {
+    const contractIdNum = parseContractId(contract);
+    if (contractIdNum === null) {
+      toast.error(`Mã hợp đồng không hợp lệ: ${contract.contractCode || contract.id}`);
+      return;
+    }
+
     try {
-      const contractIdNum = Number(contract.id.replace(/\D/g, '')) || 1;
       await merchantApi.approveContract(contractIdNum);
-      updateStatus(contract.id, 'RENTING');
-      setLocalContracts(prev => prev.map(c => c.id === contract.id ? { ...c, status: 'RENTING' } : c));
+      updateStatus(contract.id, 'ACTIVE');
+      setLocalContracts(prev => prev.map(c => c.id === contract.id ? { ...c, status: 'ACTIVE' } : c));
       toast.success(`Đã xác nhận đơn hàng [${contract.contractCode}]!`, {
-        description: 'Đơn hàng đã chuyển sang trạng thái Đang thuê (RENTING). Thiết bị đã xuất kho.',
+        description: 'Đơn hàng đã chuyển sang trạng thái Đang thuê (ACTIVE). Thiết bị đã xuất kho.',
       });
-    } catch {
-      // Local fallback
-      updateStatus(contract.id, 'RENTING');
-      setLocalContracts(prev => prev.map(c => c.id === contract.id ? { ...c, status: 'RENTING' } : c));
-      toast.success(`Đã xác nhận đơn hàng [${contract.contractCode}]!`);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Xác nhận đơn hàng thất bại. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     }
   };
 
   const handleReject = async (contract: Contract) => {
+    const contractIdNum = parseContractId(contract);
+    if (contractIdNum === null) {
+      toast.error(`Mã hợp đồng không hợp lệ: ${contract.contractCode || contract.id}`);
+      return;
+    }
+
     const reason = window.prompt(`Nhập lý do từ chối đơn hàng ${contract.contractCode}:`, 'Hết thiết bị sẵn sàng');
     if (reason === null) return;
 
     try {
-      const contractIdNum = Number(contract.id.replace(/\D/g, '')) || 1;
       await merchantApi.rejectContract(contractIdNum, reason);
-      updateStatus(contract.id, 'CANCELLED');
-      setLocalContracts(prev => prev.map(c => c.id === contract.id ? { ...c, status: 'CANCELLED' } : c));
+      updateStatus(contract.id, 'CANCELED');
+      setLocalContracts(prev => prev.map(c => c.id === contract.id ? { ...c, status: 'CANCELED' } : c));
       toast.info(`Đã từ chối đơn hàng [${contract.contractCode}]. Tiền cọc Escrow đã hoàn trả khách hàng.`);
-    } catch {
-      updateStatus(contract.id, 'CANCELLED');
-      setLocalContracts(prev => prev.map(c => c.id === contract.id ? { ...c, status: 'CANCELLED' } : c));
-      toast.info(`Đã từ chối đơn hàng [${contract.contractCode}].`);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Từ chối đơn hàng thất bại. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     }
   };
 
   const filteredContracts = useMemo(() => {
     if (activeTab === 'ALL') return localContracts;
-    return localContracts.filter(c => c.status === activeTab as ContractStatus);
+    return localContracts.filter(c => {
+      if (activeTab === 'RENTING') return c.status === 'RENTING' || c.status === 'ACTIVE';
+      if (activeTab === 'CANCELLED') return c.status === 'CANCELLED' || c.status === 'CANCELED';
+      return c.status === (activeTab as ContractStatus);
+    });
   }, [activeTab, localContracts]);
 
   return (

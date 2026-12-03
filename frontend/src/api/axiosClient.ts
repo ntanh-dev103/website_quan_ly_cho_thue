@@ -9,6 +9,41 @@ export interface ApiResponse<T = any> {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
+/**
+ * Chỉ một request /auth/refresh được bay tại một thời điểm.
+ * Nhiều request 401 đồng thời sẽ chờ chung promise này, tránh việc
+ * refresh-token rotation làm request thứ 2 trở đi thất bại và xoá sạch phiên.
+ */
+let refreshPromise: Promise<string> | null = null;
+
+function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) return refreshPromise;
+
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) return Promise.reject(new Error('missing_refresh_token'));
+
+  const refreshEndpoint = API_BASE_URL.replace(/\/$/, '') + '/auth/refresh';
+
+  refreshPromise = axios
+    .post<ApiResponse<{ accessToken: string; refreshToken?: string }>>(refreshEndpoint, { refreshToken })
+    .then((res) => {
+      const newAccessToken = res.data?.data?.accessToken;
+      if (newAccessToken) {
+        localStorage.setItem('accessToken', newAccessToken);
+      }
+      const newRefreshToken = res.data?.data?.refreshToken;
+      if (newRefreshToken) {
+        localStorage.setItem('refreshToken', newRefreshToken);
+      }
+      return newAccessToken;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -66,25 +101,23 @@ axiosClient.interceptors.response.use(
           if (refreshToken && !originalRequest._retry) {
             originalRequest._retry = true;
             try {
-              const refreshEndpoint = API_BASE_URL.replace(/\/$/, '') + '/auth/refresh';
-              const res = await axios.post<ApiResponse<{ accessToken: string }>>(refreshEndpoint, {
-                refreshToken,
-              });
-              const newAccessToken = res.data.data.accessToken;
-              localStorage.setItem('accessToken', newAccessToken);
+              const newAccessToken = await refreshAccessToken();
 
               if (originalRequest.headers) {
                 originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
               }
               return axiosClient(originalRequest);
             } catch {
-              localStorage.removeItem('accessToken');
-              localStorage.removeItem('refreshToken');
-              localStorage.removeItem('rental-shop-auth');
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new Event('renthub:logout'));
+              // Chỉ dọn phiên một lần dù nhiều request cùng hỏng, tránh toast trùng lặp
+              if (localStorage.getItem('refreshToken')) {
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('rental-shop-auth');
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('renthub:logout'));
+                }
+                toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
               }
-              toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
               return Promise.reject(error);
             }
           } else {

@@ -677,7 +677,7 @@ export function QuickSearchFilterBar() {
             <div className="md:col-span-6 lg:col-span-2 flex items-center justify-end">
               <Button
                 type="submit"
-                className="w-full h-11 sm:h-12 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-11 sm:h-12 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Search className="h-4 w-4" />
                 <span>Tìm đồ thuê</span>

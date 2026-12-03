@@ -95,7 +95,7 @@ export function ContractPdfModal({ contract, isOpen, onClose }: ContractPdfModal
           {/* Căn cứ pháp lý */}
           <p className="text-[11px] text-gray-500 italic">
             - Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015 và các văn bản hướng dẫn thi hành;<br />
-            - Căn cứ Luật Giao dịch điện tử số 20/2023/QH15 và điều khoản hoạt động nền tảng RentNest Việt Nam;
+            - Căn cứ Luật Giao dịch điện tử số 20/2023/QH15 và điều khoản hoạt động nền tảng RentHub Việt Nam;
           </p>
 
           {/* Các bên tham gia */}
@@ -106,7 +106,7 @@ export function ContractPdfModal({ contract, isOpen, onClose }: ContractPdfModal
                 <Building2 className="h-4 w-4 text-primary-600" />
                 Bên Cho Thuê (Bên A)
               </div>
-              <p className="text-xs"><span className="font-semibold text-gray-700">Đơn vị:</span> Hệ thống RentNest Partner Network</p>
+              <p className="text-xs"><span className="font-semibold text-gray-700">Đơn vị:</span> Hệ thống RentHub Partner Network</p>
               <p className="text-xs"><span className="font-semibold text-gray-700">Đại diện:</span> Trung tâm Điều phối Kho Thiết bị</p>
               <p className="text-xs"><span className="font-semibold text-gray-700">Hotline:</span> 1900 6868 (Hỗ trợ 24/7)</p>
             </div>
@@ -119,7 +119,7 @@ export function ContractPdfModal({ contract, isOpen, onClose }: ContractPdfModal
               </div>
               <p className="text-xs"><span className="font-semibold text-gray-700">Khách hàng:</span> {contract.customer.name}</p>
               <p className="text-xs"><span className="font-semibold text-gray-700">Email:</span> {contract.customer.email}</p>
-              <p className="text-xs"><span className="font-semibold text-gray-700">Địa chỉ giao:</span> {contract.deliveryAddress || 'Nhận trực tiếp tại hub RentNest'}</p>
+              <p className="text-xs"><span className="font-semibold text-gray-700">Địa chỉ giao:</span> {contract.deliveryAddress || 'Nhận trực tiếp tại hub RentHub'}</p>
             </div>
           </div>
 
@@ -196,7 +196,7 @@ export function ContractPdfModal({ contract, isOpen, onClose }: ContractPdfModal
               <p className="font-bold uppercase text-gray-800">Đại diện Bên A</p>
               <p className="text-[10px] text-gray-500 italic">(Ký điện tử & Đóng dấu)</p>
               <div className="my-3 inline-flex flex-col items-center justify-center p-2.5 rounded-lg border-2 border-red-500/80 bg-red-50/50 text-red-600 rotate-[-4deg] shadow-xs">
-                <span className="font-extrabold text-[11px] tracking-wider uppercase">RENTNEST VIETNAM</span>
+                <span className="font-extrabold text-[11px] tracking-wider uppercase">RENTHUB VIETNAM</span>
                 <span className="text-[9px] font-bold">DIGITAL SIGNED & VERIFIED</span>
                 <span className="text-[8px] font-mono text-red-500 mt-0.5">{new Date().toISOString().split('T')[0]}</span>
               </div>

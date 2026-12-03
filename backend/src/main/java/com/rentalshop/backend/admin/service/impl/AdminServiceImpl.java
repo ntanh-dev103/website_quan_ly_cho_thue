@@ -210,9 +210,11 @@ public class AdminServiceImpl implements AdminService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng với ID: " + userId));
 
+        user.setRole(Role.CUSTOMER);
         user.setVerifiedIdentity(false);
+        user.setCompanyName(null);
         User saved = userRepository.save(user);
-        log.warn("Admin rejected merchant application for user {}. Reason: {}", saved.getId(), reason);
+        log.warn("Admin rejected merchant application for user {}. Demoted to CUSTOMER. Reason: {}", saved.getId(), reason);
 
         return MerchantApplicationResponse.builder()
                 .id(saved.getId())

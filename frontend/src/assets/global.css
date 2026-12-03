@@ -52,6 +52,12 @@
   --color-destructive-800: #991b1b;
   --color-destructive-900: #7f1d1d;
 
+  /* Surfaces & auth tông xanh nhạt (trước đây hardcode rải rác ở Auth/Admin) */
+  --color-surface: #f9fafb;
+  --color-auth-line: #d7e5f0;
+  --color-auth-surface: #f7fbff;
+  --color-auth-tint: #eef8ff;
+
   /* Border radius */
   --radius-lg: 0.5rem;
   --radius-md: calc(var(--radius-lg) - 2px);
@@ -67,7 +73,24 @@
   }
 
   body {
-    @apply bg-[#F9FAFB] text-gray-900 font-sans antialiased;
+    @apply bg-surface text-gray-900 font-sans antialiased;
+  }
+
+  /* Chuẩn focus chung cho toàn hệ thống, thay vì mỗi component tự định nghĩa */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2;
+  }
+
+  /* Tôn trọng tuỳ chọn giảm chuyển động của người dùng (WCAG 2.3.3) */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   /* Custom scrollbar */

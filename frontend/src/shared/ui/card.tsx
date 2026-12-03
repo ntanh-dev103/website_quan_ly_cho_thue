@@ -1,12 +1,18 @@
 import * as React from 'react';
 import { cn } from '@/shared/lib/utils';
 
-const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Bật hiệu ứng nâng shadow khi hover — chỉ dùng cho card có tương tác thật */
+  interactive?: boolean;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, interactive = false, ...props }, ref) => (
     <div
       ref={ref}
       className={cn(
-        'rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md',
+        'rounded-xl border border-gray-200 bg-white shadow-sm',
+        interactive && 'transition-shadow duration-200 hover:shadow-md',
         className
       )}
       {...props}

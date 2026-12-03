@@ -39,10 +39,18 @@ public class ProductSpecification {
                 predicates.add(cb.equal(root.get("category").get("id"), categoryId));
             }
 
-            // 3. Category Name / Slug
+            // 3. Category Name / ID / Slug
             if (category != null && !category.trim().isEmpty()) {
-                String catPattern = "%" + category.trim().toLowerCase() + "%";
-                predicates.add(cb.like(cb.lower(root.get("category").get("name")), catPattern));
+                String catStr = category.trim().toLowerCase();
+                try {
+                    Long parsedCatId = Long.parseLong(catStr);
+                    if (categoryId == null) {
+                        predicates.add(cb.equal(root.get("category").get("id"), parsedCatId));
+                    }
+                } catch (NumberFormatException e) {
+                    String catPattern = "%" + catStr + "%";
+                    predicates.add(cb.like(cb.lower(root.get("category").get("name")), catPattern));
+                }
             }
 
             // 4. Min Price

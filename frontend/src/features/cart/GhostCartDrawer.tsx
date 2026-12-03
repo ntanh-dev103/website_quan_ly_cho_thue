@@ -14,16 +14,9 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useGhostCartStore } from '@/entities/cart/useGhostCartStore';
 import { useAuthStore } from '@/entities/user/useAuthStore';
-import { formatCurrency } from '@/shared/lib/utils';
+import { formatCurrency, FALLBACK_PRODUCT_IMAGE } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { toast } from 'sonner';
-
-interface AppliedVoucher {
-  code: string;
-  type: 'fixed' | 'percent' | 'shipping';
-  amount: number;
-  title: string;
-}
 
 const QUICK_COUPONS = [
   { code: 'RENTHUB50K', label: 'RENTHUB50K (-50K)', type: 'fixed' as const, amount: 50000, title: 'Giảm 50.000đ đơn đầu' },
@@ -33,11 +26,21 @@ const QUICK_COUPONS = [
 
 export function GhostCartDrawer() {
   const navigate = useNavigate();
-  const { items, isOpen, setIsOpen, removeItem, updateDays, clearCart, getTotalPrice } = useGhostCartStore();
+  const {
+    items,
+    isOpen,
+    setIsOpen,
+    removeItem,
+    updateDays,
+    clearCart,
+    getTotalPrice,
+    // Voucher đọc/ghi từ store để /checkout vẫn còn khi điều hướng
+    voucher: appliedVoucher,
+    setVoucher: setAppliedVoucher,
+  } = useGhostCartStore();
   const { getDepositRate } = useAuthStore();
 
   const [voucherInput, setVoucherInput] = useState('');
-  const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucher | null>(null);
 
   // ALL hooks MUST be called before any early return.
   // Compute derived values via useMemo unconditionally.
@@ -129,7 +132,7 @@ export function GhostCartDrawer() {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-gray-600 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
               aria-label="Đóng giỏ hàng"
             >
               <X className="h-5 w-5" />
@@ -165,7 +168,7 @@ export function GhostCartDrawer() {
                     className="flex gap-3 p-3 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-gray-50 hover:border-gray-200 transition-all"
                   >
                     <img
-                      src={item.product.images[0]}
+                      src={item.product.images?.[0] ?? FALLBACK_PRODUCT_IMAGE}
                       alt={item.product.name}
                       className="w-16 h-16 rounded-xl object-cover bg-gray-200 shrink-0"
                     />
@@ -180,15 +183,16 @@ export function GhostCartDrawer() {
                           >
                             {item.product.name}
                           </Link>
-                          <span className="text-[10px] text-gray-400 block truncate mt-0.5">
+                          <span className="text-[10px] text-gray-600 block truncate mt-0.5">
                             Đối tác: {item.product.merchant.name}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeItem(item.product.id)}
-                          className="text-gray-400 hover:text-rose-500 p-1 transition-colors cursor-pointer"
+                          className="text-gray-600 hover:text-rose-500 p-2 transition-colors cursor-pointer"
                           title="Xóa món này"
+                          aria-label={`Xóa ${item.product.name} khỏi giỏ`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -196,24 +200,27 @@ export function GhostCartDrawer() {
 
                       <div className="flex items-center justify-between pt-2">
                         {/* Days Counter */}
-                        <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2 py-0.5 shadow-2xs">
+                        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg shadow-2xs">
+                          {/* Hit area tối thiểu 36px: trước đây icon 12px gần như không bấm được */}
                           <button
                             type="button"
                             onClick={() => updateDays(item.product.id, item.days - 1)}
-                            className="text-gray-500 hover:text-gray-900 cursor-pointer disabled:opacity-30"
+                            className="flex h-9 w-9 items-center justify-center rounded-l-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent"
                             disabled={item.days <= 1}
                             aria-label="Giảm số ngày"
                           >
-                            <Minus className="h-3 w-3" />
+                            <Minus className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          <span className="text-xs font-bold text-gray-800 px-1">{item.days} ngày</span>
+                          <span className="text-xs font-bold text-gray-800 px-1 tabular-nums min-w-11 text-center">
+                            {item.days} ngày
+                          </span>
                           <button
                             type="button"
                             onClick={() => updateDays(item.product.id, item.days + 1)}
-                            className="text-gray-500 hover:text-gray-900 cursor-pointer"
+                            className="flex h-9 w-9 items-center justify-center rounded-r-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
                             aria-label="Tăng số ngày"
                           >
-                            <Plus className="h-3 w-3" />
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
 
@@ -222,7 +229,7 @@ export function GhostCartDrawer() {
                           <span className="text-xs font-extrabold text-primary-600 block">
                             {formatCurrency(item.product.pricePerDay * item.days)}
                           </span>
-                          <span className="text-[10px] text-gray-400">
+                          <span className="text-[10px] text-gray-600">
                             ({formatCurrency(item.product.pricePerDay)}/ngày)
                           </span>
                         </div>
@@ -337,7 +344,7 @@ export function GhostCartDrawer() {
                 <div className="flex items-center justify-between text-gray-500">
                   <span className="flex items-center gap-1">
                     Tiền cọc bảo chứng:
-                    <span className="text-[10px] bg-primary-50 text-primary-700 px-1 py-0.2 rounded font-bold">
+                    <span className="text-[10px] bg-primary-50 text-primary-700 px-1 py-0.5 rounded font-bold">
                       {Math.round(depositRate * 100)}%
                     </span>
                   </span>
@@ -353,7 +360,7 @@ export function GhostCartDrawer() {
                 </div>
 
                 {/* Assurance note */}
-                <div className="flex items-start gap-1 text-[10px] text-gray-400 bg-white p-2 rounded-xl border border-gray-100 mt-1">
+                <div className="flex items-start gap-1 text-[10px] text-gray-600 bg-white p-2 rounded-xl border border-gray-100 mt-1">
                   <Info className="h-3.5 w-3.5 text-primary-500 shrink-0 mt-0.5" />
                   <span>Tiền cọc bảo chứng được hoàn lại 100% ngay sau khi hoàn tất trả đồ.</span>
                 </div>
@@ -362,7 +369,7 @@ export function GhostCartDrawer() {
                 <div className="flex items-center justify-between text-sm font-bold text-gray-900 pt-2 border-t border-gray-200">
                   <div>
                     <span>Tổng thanh toán:</span>
-                    <span className="block text-[10px] font-normal text-gray-400">Đã bao gồm tiền cọc</span>
+                    <span className="block text-[10px] font-normal text-gray-600">Đã bao gồm tiền cọc</span>
                   </div>
                   <span className="text-base text-primary-600 font-black">{formatCurrency(grandTotal)}</span>
                 </div>

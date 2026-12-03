@@ -25,27 +25,26 @@ export function CatalogPage() {
   } = useCatalogFilterStore();
 
 
-  // Sync initial URL params to store (runs once on mount / URL change)
-  useEffect(() => {
-    const query    = searchParams.get('q');
-    const cat      = searchParams.get('category');
-    const dist     = searchParams.get('district');
-    const minPriceParam = searchParams.get('minPrice');
-    const maxPriceParam = searchParams.get('maxPrice');
+  // URL là nguồn sự thật: bấm danh mục khác khi đang ở /catalog phải đổi bộ lọc.
+  // Trước đây effect có deps [] nên chỉ chạy một lần lúc mount.
+  const searchKey = searchParams.toString();
 
-    if (query)    setQuery(query);
-    if (cat)      setCategorySlug(cat);
-    if (dist)     setDistrictFilter(dist);
-    if (minPriceParam) {
-      const v = Number(minPriceParam);
-      if (v > 0) setMinPrice(v);
-    }
-    if (maxPriceParam) {
-      const v = Number(maxPriceParam);
-      if (v > 0) setMaxPrice(v);
-    }
+  useEffect(() => {
+    const params = new URLSearchParams(searchKey);
+    const query = params.get('q') ?? '';
+    const cat = params.get('category') ?? '';
+    const dist = params.get('district') ?? '';
+    const minPriceParam = Number(params.get('minPrice'));
+    const maxPriceParam = Number(params.get('maxPrice'));
+
+    setQuery(query);
+    setCategorySlug(cat);
+    setDistrictFilter(dist);
+    setMinPrice(minPriceParam > 0 ? minPriceParam : null);
+    setMaxPrice(maxPriceParam > 0 ? maxPriceParam : null);
+    // Các setter của zustand là tham chiếu ổn định, chỉ cần theo dõi chuỗi query
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchKey]);
 
   const activeCategory = useMemo(() => {
     for (const cat of categories) {
@@ -59,7 +58,7 @@ export function CatalogPage() {
   }, [categorySlug]);
 
   return (
-    <div className="bg-[#F9FAFB] min-h-screen">
+    <div className="bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto px-6 py-8">
 
         {/* Page Header */}
@@ -75,7 +74,7 @@ export function CatalogPage() {
             <div className="relative">
               <select
                 id="catalog-sort"
-                className="h-10 appearance-none rounded-xl border border-[#D7E5F0] bg-white pl-3.5 pr-8 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#06B6D4]/20 focus:border-[#06B6D4] cursor-pointer"
+                className="h-10 appearance-none rounded-xl border border-auth-line bg-white pl-3.5 pr-8 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 cursor-pointer"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
               >
@@ -91,7 +90,7 @@ export function CatalogPage() {
             </div>
 
             {/* View Mode Toggle: Grid vs Virtual Table */}
-            <div className="hidden sm:flex items-center rounded-xl border border-[#D7E5F0] bg-white p-1 shadow-2xs">
+            <div className="hidden sm:flex items-center rounded-xl border border-auth-line bg-white p-1 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}

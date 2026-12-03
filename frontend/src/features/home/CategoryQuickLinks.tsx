@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Shirt, Laptop, Car, Home as HomeIcon, Camera, PartyPopper } from 'lucide-react';
 
 interface CategoryTileItem {
@@ -19,8 +19,6 @@ const CATEGORIES_DATA: CategoryTileItem[] = [
 ];
 
 export function CategoryQuickLinks() {
-  const navigate = useNavigate();
-
   return (
     <section className="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6">
       <div className="mb-6 sm:mb-8 text-center sm:text-left">
@@ -37,10 +35,10 @@ export function CategoryQuickLinks() {
         {CATEGORIES_DATA.map((cat) => {
           const Icon = cat.icon;
           return (
-            <div
+            <Link
               key={cat.id}
-              onClick={() => navigate(`/catalog?category=${cat.query}`)}
-              className="group flex flex-col items-center justify-center p-4 sm:p-5 rounded-xl border border-gray-200/90 bg-white hover:border-primary-300 hover:shadow-md transition-all duration-200 cursor-pointer active:scale-95 text-center"
+              to={`/catalog?category=${cat.query}`}
+              className="group flex flex-col items-center justify-center p-4 sm:p-5 rounded-xl border border-gray-200/90 bg-white hover:border-primary-300 hover:shadow-md transition-all duration-200 cursor-pointer active:scale-95 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
             >
               <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary-50/70 text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition-colors duration-200">
                 <Icon className="h-7 w-7 sm:h-8 sm:w-8" />
@@ -51,7 +49,7 @@ export function CategoryQuickLinks() {
               <span className="text-[11px] text-gray-400 mt-0.5">
                 {cat.itemCount}
               </span>
-            </div>
+            </Link>
           );
         })}
       </div>

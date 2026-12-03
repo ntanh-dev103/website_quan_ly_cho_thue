@@ -6,6 +6,7 @@ import { Label } from '@/shared/ui/label';
 import { ImageDropzone } from '@/shared/ui/ImageDropzone';
 import { formatCurrency } from '@/shared/lib/utils';
 import type { Contract } from '@/entities/contract/contract.types';
+import { contractApi } from '@/api/contract.api';
 import { toast } from 'sonner';
 
 interface DamageReportModalProps {
@@ -19,8 +20,9 @@ export function DamageReportModal({ isOpen, onClose, contract }: DamageReportMod
   const [description, setDescription] = useState('');
   const [handlingType, setHandlingType] = useState<'FULL_REFUND' | 'PARTIAL_REFUND' | 'NO_REFUND'>('FULL_REFUND');
   const [deductedAmount, setDeductedAmount] = useState<number>(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (handlingType !== 'FULL_REFUND' && images.length === 0) {
       toast.error('Vui lòng tải lên hình ảnh bằng chứng hư hỏng!');
@@ -30,9 +32,27 @@ export function DamageReportModal({ isOpen, onClose, contract }: DamageReportMod
       toast.error('Vui lòng nhập số tiền cọc muốn giữ lại hợp lệ!');
       return;
     }
-    
-    toast.success('Gửi báo cáo hư hỏng thành công!');
-    onClose();
+
+    const fee = handlingType === 'FULL_REFUND' ? 0 : handlingType === 'PARTIAL_REFUND' ? deductedAmount : contract.depositAmount;
+
+    setIsSubmitting(true);
+    try {
+      const match = String(contract.id).match(/\d+/);
+      const contractId = match ? parseInt(match[0], 10) : contract.id;
+
+      await contractApi.assessDamage(contractId, {
+        compensationFee: fee,
+        notes: description,
+        actualReturnDate: new Date().toISOString(),
+      });
+      toast.success('Gửi thẩm định và xử lý cọc thành công!');
+      onClose();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Không thể gửi thẩm định. Vui lòng thử lại sau.';
+      toast.error(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -128,8 +148,8 @@ export function DamageReportModal({ isOpen, onClose, contract }: DamageReportMod
         </div>
 
         <div className="flex justify-end gap-3 pt-6 border-t border-gray-100">
-          <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
-          <Button type="submit" className={handlingType === 'NO_REFUND' ? 'bg-red-600 hover:bg-red-700' : ''}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
+          <Button type="submit" loading={isSubmitting} className={handlingType === 'NO_REFUND' ? 'bg-red-600 hover:bg-red-700' : ''}>
             Xác nhận báo cáo
           </Button>
         </div>

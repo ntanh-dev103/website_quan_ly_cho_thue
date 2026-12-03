@@ -12,6 +12,8 @@ import java.util.List;
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
     boolean existsByPhone(String phone);
     boolean existsByCccd(String cccd);
+    java.util.Optional<Customer> findByEmail(String email);
+    java.util.Optional<Customer> findByPhone(String phone);
     
     Page<Customer> findByFullNameContainingIgnoreCaseOrPhoneContaining(String name, String phone, Pageable pageable);
 

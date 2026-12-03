@@ -9,34 +9,42 @@ import { adminApi, type AdminDashboardStatsDto, type MerchantApplicationDto } fr
 import { formatCurrency } from '@/shared/lib/utils';
 
 const SECTOR_DISTRIBUTION = [
-  { name: 'Thiết bị công nghệ & Máy ảnh', count: '412 thiết bị', pct: '48%', color: 'bg-[#06B6D4]' },
-  { name: 'Phương tiện di chuyển & Xe máy', count: '286 xe', pct: '33%', color: 'bg-[#2563EB]' },
-  { name: 'Thời trang & Sự kiện', count: '158 bộ', pct: '19%', color: 'bg-[#8B5CF6]' },
+  { name: 'Thiết bị công nghệ & Máy ảnh', count: '412 thiết bị', pct: '48%', color: 'bg-cyan-500' },
+  { name: 'Phương tiện di chuyển & Xe máy', count: '286 xe', pct: '33%', color: 'bg-blue-600' },
+  { name: 'Thời trang & Sự kiện', count: '158 bộ', pct: '19%', color: 'bg-violet-500' },
 ];
 
 export function AdminDashboard() {
   const { role, tier, user } = useAuthStore();
   const [stats, setStats] = useState<AdminDashboardStatsDto>({
-    totalUsersCount: 1248,
-    customerCount: 1120,
-    merchantCount: 128,
-    totalProductsCount: 856,
-    totalActiveContractsCount: 342,
-    totalPlatformRevenue: 185000000,
-    pendingMerchantApplicationsCount: 5,
-    occupancyRate: 46.8,
+    totalUsersCount: 0,
+    customerCount: 0,
+    merchantCount: 0,
+    totalProductsCount: 0,
+    totalActiveContractsCount: 0,
+    totalPlatformRevenue: 0,
+    pendingMerchantApplicationsCount: 0,
+    occupancyRate: 0,
   });
 
   const [pendingMerchants, setPendingMerchants] = useState<MerchantApplicationDto[]>([]);
 
   useEffect(() => {
-    adminApi.getStats().then((data) => {
-      if (data) setStats(data);
-    });
+    adminApi.getStats()
+      .then((data) => {
+        if (data) setStats(data);
+      })
+      .catch(() => {
+        // Keep initial zero state on network error
+      });
 
-    adminApi.getPendingMerchants().then((apps) => {
-      if (apps) setPendingMerchants(apps.slice(0, 4));
-    });
+    adminApi.getPendingMerchants()
+      .then((apps) => {
+        if (apps) setPendingMerchants(apps.slice(0, 4));
+      })
+      .catch(() => {
+        setPendingMerchants([]);
+      });
   }, []);
 
   return (
@@ -55,7 +63,7 @@ export function AdminDashboard() {
 
         <div className="flex items-center gap-2.5">
           <Link to="/admin/merchants">
-            <Button className="bg-[#0284C7] hover:bg-[#0369a1] text-white font-bold rounded-xl shadow-sm text-xs">
+            <Button className="bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-sm text-xs">
               <span>Duyệt đối tác ({pendingMerchants.length})</span>
               <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>
@@ -72,7 +80,7 @@ export function AdminDashboard() {
       {/* Primary KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { icon: Users, label: 'Người dùng toàn sàn', value: stats.totalUsersCount.toLocaleString(), sub: `${stats.customerCount} Khách • ${stats.merchantCount} Shop`, color: 'text-[#0284C7] bg-cyan-50' },
+          { icon: Users, label: 'Người dùng toàn sàn', value: stats.totalUsersCount.toLocaleString(), sub: `${stats.customerCount} Khách • ${stats.merchantCount} Shop`, color: 'text-sky-600 bg-cyan-50' },
           { icon: Package, label: 'Tổng thiết bị niêm yết', value: stats.totalProductsCount.toLocaleString(), sub: `Tỷ lệ thuê kho ${stats.occupancyRate}%`, color: 'text-emerald-700 bg-emerald-50' },
           { icon: FileText, label: 'Hợp đồng đang chạy', value: stats.totalActiveContractsCount.toLocaleString(), sub: 'Ký quỹ Escrow bảo chứng', color: 'text-amber-700 bg-amber-50' },
           { icon: DollarSign, label: 'Tổng doanh thu giao dịch', value: formatCurrency(stats.totalPlatformRevenue), sub: 'Hợp đồng hoàn tất & thuê', color: 'text-purple-700 bg-purple-50' },
@@ -104,7 +112,7 @@ export function AdminDashboard() {
                 <h2 className="text-base sm:text-lg font-bold text-slate-900">Hồ sơ đối tác mới đăng ký</h2>
                 <p className="text-xs text-slate-500">Các hồ sơ đối tác B2B và Cá nhân cần kiểm định hồ sơ năng lực pháp lý</p>
               </div>
-              <Link to="/admin/merchants" className="text-xs font-bold text-[#0284C7] hover:underline flex items-center gap-1">
+              <Link to="/admin/merchants" className="text-xs font-bold text-sky-600 hover:underline flex items-center gap-1">
                 <span>Xem tất cả</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>

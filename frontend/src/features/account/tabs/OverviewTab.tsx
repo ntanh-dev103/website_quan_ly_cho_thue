@@ -141,7 +141,7 @@ export function OverviewTab({ onSelectTab, onOpenRelistModal }: OverviewTabProps
               <div className="flex items-baseline gap-3">
                 <h2
                   className={`text-3xl sm:text-4xl font-black tracking-tight ${
-                    isPositive ? 'text-[#10B981]' : 'text-[#EF4444]'
+                    isPositive ? 'text-emerald-500' : 'text-red-500'
                   }`}
                 >
                   {isPositive ? '+ ' : ''}{formatCurrency(netBalance)}

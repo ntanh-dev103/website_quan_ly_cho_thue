@@ -64,11 +64,9 @@ export function AdminApproval() {
         description: `Tài khoản đã được nâng cấp lên Thương gia với hạng khởi đầu ${initialTier}.`,
       });
       setSelectedApp(null);
-    } catch {
-      approveApplication(selectedApp.id);
-      setLocalApps(prev => prev.map(a => a.id === selectedApp.id ? { ...a, status: 'APPROVED' } : a));
-      toast.success(`Đã duyệt thành công đối tác: ${selectedApp.companyName}!`);
-      setSelectedApp(null);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Duyệt hồ sơ đối tác thất bại. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     }
   };
 
@@ -87,13 +85,9 @@ export function AdminApproval() {
       setSelectedApp(null);
       setIsRejecting(false);
       setRejectReason('');
-    } catch {
-      rejectApplication(selectedApp.id, rejectReason.trim());
-      setLocalApps(prev => prev.map(a => a.id === selectedApp.id ? { ...a, status: 'REJECTED', rejectionReason: rejectReason } : a));
-      toast.info(`Đã từ chối hồ sơ đối tác: ${selectedApp.companyName}`);
-      setSelectedApp(null);
-      setIsRejecting(false);
-      setRejectReason('');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Từ chối hồ sơ đối tác thất bại. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     }
   };
 

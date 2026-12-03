@@ -57,7 +57,7 @@ export function AuthEyesMascot({
       if (showPassword) return 'Ối! Bạn đang để lộ mật khẩu kìa! 😱';
       return 'Suỵt... tui đang nhìn lỏm mật khẩu đó nha 🤫';
     }
-    return 'Xin chào! Trợ lý an toàn RentalShop bảo vệ bạn 🔐';
+    return 'Xin chào! Trợ lý an toàn RentHub bảo vệ bạn 🔐';
   }, [focusedField, emailLength, showPassword]);
 
   return (

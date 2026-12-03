@@ -86,7 +86,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="animate-fade-in pb-16 bg-[#F9FAFB] min-h-screen">
+    <div className="animate-fade-in pb-16 bg-gray-50 min-h-screen">
       
       {/* 1. HERO SECTION */}
       <HeroSection />

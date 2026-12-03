@@ -103,7 +103,7 @@ public class DisputeServiceImpl implements DisputeService {
             paymentRepository.save(Payment.builder()
                     .contract(contract)
                     .transactionId(trx)
-                    .accountId("SYS_ESCROW")
+                    .accountId("SYS_DEP")
                     .paymentType(PaymentType.REFUND)
                     .debitAmount(payoutAmount)
                     .creditAmount(0.0)

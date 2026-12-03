@@ -9,32 +9,17 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { formatCurrency } from '@/shared/lib/utils';
-import { mockTransactions } from '../account.mock';
-import type { TransactionLedgerEntry } from '../account.types';
+import { useWalletStore } from '@/entities/account/useWalletStore';
 import { WithdrawModal } from '../components/WithdrawModal';
 
 export function WalletLedgerTab() {
-  const [availableBalance, setAvailableBalance] = useState(15850000);
-  const escrowBalance = 8500000;
-  const [transactions, setTransactions] = useState<TransactionLedgerEntry[]>(mockTransactions);
+  const { availableBalance, escrowBalance, transactions, withdraw } = useWalletStore();
   const [filterType, setFilterType] = useState<'ALL' | 'CREDIT' | 'DEBIT' | 'ESCROW'>('ALL');
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
 
   const handleWithdrawSuccess = (withdrawnAmount: number) => {
-    setAvailableBalance(prev => Math.max(0, prev - withdrawnAmount));
-    const newTx: TransactionLedgerEntry = {
-      id: `tx-${Date.now()}`,
-      date: 'Vừa xong',
-      code: `TX-${Math.floor(100000 + Math.random() * 900000)}`,
-      description: `Rút tiền về tài khoản ngân hàng liên kết`,
-      type: 'DEBIT',
-      amount: withdrawnAmount,
-      balanceAfter: availableBalance - withdrawnAmount,
-      category: 'WITHDRAW',
-      status: 'COMPLETED',
-    };
-    setTransactions(prev => [newTx, ...prev]);
+    withdraw(withdrawnAmount);
   };
 
   const filteredTransactions = transactions.filter((tx) => {
@@ -226,7 +211,7 @@ export function WalletLedgerTab() {
                     <td className="py-3 px-4">
                       <p className="font-semibold text-gray-800 line-clamp-1">{tx.description}</p>
                       {isEscrow && (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 font-bold bg-amber-50 px-1.5 py-0.2 rounded mt-0.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded mt-0.5">
                           <Lock className="h-2.5 w-2.5" /> Đang giữ Escrow
                         </span>
                       )}
@@ -261,7 +246,7 @@ export function WalletLedgerTab() {
                     <td className="py-3 px-4 text-right">
                       <span
                         className={`font-black text-sm ${
-                          isCredit ? 'text-[#10B981]' : 'text-[#EF4444]'
+                          isCredit ? 'text-emerald-500' : 'text-red-500'
                         }`}
                       >
                         {isCredit ? '+ ' : '- '}

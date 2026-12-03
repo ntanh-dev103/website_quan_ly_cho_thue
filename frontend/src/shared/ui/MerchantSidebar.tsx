@@ -4,7 +4,12 @@ import { useAuthStore } from '@/entities/user/useAuthStore';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-export function MerchantSidebar() {
+interface MerchantSidebarProps {
+  /** Gọi khi điều hướng — dùng để đóng drawer trên mobile */
+  onNavigate?: () => void;
+}
+
+export function MerchantSidebar({ onNavigate }: MerchantSidebarProps) {
   const { logout } = useAuthStore();
   const pendingContractsCount = 3; // Mock PENDING count
 
@@ -16,7 +21,7 @@ export function MerchantSidebar() {
   ];
 
   return (
-    <aside className="w-64 bg-[#1E1B4B] text-white flex flex-col h-full shrink-0">
+    <aside className="w-64 bg-indigo-950 text-white flex flex-col h-full shrink-0">
       <div className="p-6">
         <h2 className="text-2xl font-bold tracking-tight text-white/90">Merchant<span className="text-primary-400">Portal</span></h2>
         <p className="text-xs text-white/50 mt-1">Quản lý cửa hàng</p>
@@ -35,6 +40,7 @@ export function MerchantSidebar() {
               <NavLink
                 to={item.to}
                 end={item.exact}
+                onClick={onNavigate}
                 className={({ isActive }) => cn(
                   "flex items-center px-4 py-3 rounded-xl transition-all duration-200 group relative",
                   isActive 

@@ -29,5 +29,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     @Query("SELECT DISTINCT c FROM Contract c JOIN c.details cd WHERE (:merchantId IS NULL OR cd.item.product.merchant.id = :merchantId)")
     java.util.List<Contract> findAllByMerchantId(@org.springframework.data.repository.query.Param("merchantId") Long merchantId);
+
+    java.util.List<Contract> findByStatus(com.rentalshop.backend.contract.enums.ContractStatus status);
 }
 

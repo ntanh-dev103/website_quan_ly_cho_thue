@@ -6,5 +6,7 @@ public enum PaymentType {
     REFUND,
     DEBT,
     PENALTY,
-    COMPENSATION
+    COMPENSATION,
+    RENT_PAYOUT,
+    COMMISSION
 }

@@ -17,9 +17,17 @@ public interface ProductItemRepository extends JpaRepository<ProductItem, Long> 
 
     @Query("SELECT p FROM ProductItem p WHERE p.product.id = :productId AND p.status = 'AVAILABLE' AND p.id NOT IN (" +
            "SELECT cd.item.id FROM ContractDetail cd JOIN cd.contract c " +
-           "WHERE c.status IN ('ACTIVE', 'OVERDUE') AND c.startDate < :endDate AND c.endDate > :startDate)")
+           "WHERE c.status IN ('ACTIVE', 'OVERDUE', 'PENDING_DEPOSIT', 'PENDING') AND c.startDate < :endDate AND c.endDate > :startDate)")
     List<ProductItem> findAvailableItemsForRent(
             @Param("productId") Long productId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT COUNT(cd) FROM ContractDetail cd JOIN cd.contract c " +
+           "WHERE cd.item.id IN :itemIds AND c.status IN ('ACTIVE', 'OVERDUE', 'PENDING_DEPOSIT', 'PENDING') " +
+           "AND c.startDate < :endDate AND c.endDate > :startDate")
+    Long countConflictingContractsForItemIds(
+            @Param("itemIds") List<Long> itemIds,
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate);
 

@@ -8,6 +8,29 @@ import {
 
 type StatusType = 'contract' | 'item';
 
+/**
+ * Map tĩnh từ class màu chữ sang class màu nền cho chấm trạng thái.
+ * Không dùng string.replace('text-', 'bg-') vì Tailwind v4 chỉ sinh class
+ * xuất hiện nguyên văn trong source — class tạo động sẽ bị purge.
+ */
+const DOT_BG_BY_TEXT: Record<string, string> = {
+  'text-gray-600': 'bg-gray-400',
+  'text-gray-700': 'bg-gray-400',
+  'text-slate-600': 'bg-slate-400',
+  'text-blue-600': 'bg-blue-500',
+  'text-blue-700': 'bg-blue-500',
+  'text-amber-600': 'bg-amber-500',
+  'text-amber-700': 'bg-amber-500',
+  'text-amber-800': 'bg-amber-500',
+  'text-emerald-700': 'bg-emerald-500',
+  'text-emerald-800': 'bg-emerald-500',
+  'text-red-700': 'bg-red-500',
+  'text-rose-800': 'bg-rose-500',
+  'text-violet-600': 'bg-violet-500',
+};
+
+const dotBgClass = (textColor: string) => DOT_BG_BY_TEXT[textColor] ?? 'bg-gray-400';
+
 interface StatusBadgeProps {
   type: StatusType;
   status: ContractStatus | ItemStatus;
@@ -45,7 +68,7 @@ export function StatusBadge({ type, status, size = 'md', className }: StatusBadg
           className
         )}
       >
-        <span className={cn('inline-block rounded-full', size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2', fallbackColor.replace('text-', 'bg-'))} />
+        <span className={cn('inline-block rounded-full', size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2', dotBgClass(fallbackColor))} />
         {String(status || '')}
       </span>
     );
@@ -64,7 +87,7 @@ export function StatusBadge({ type, status, size = 'md', className }: StatusBadg
       <span className={cn(
         'inline-block rounded-full',
         size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2',
-        info.color.replace('text-', 'bg-')
+        dotBgClass(info.color)
       )} />
       {info.label}
     </span>

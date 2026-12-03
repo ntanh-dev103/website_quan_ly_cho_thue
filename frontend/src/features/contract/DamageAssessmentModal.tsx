@@ -54,8 +54,9 @@ export function DamageAssessmentModal({
           : 'Tiền cọc đã được khấu trừ toàn bộ cho chi phí bồi thường.',
       });
       onClose();
-    } catch {
-      toast.error('Có lỗi xảy ra khi lưu biên bản thẩm định!');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Có lỗi xảy ra khi lưu biên bản thẩm định. Vui lòng kiểm tra lại.';
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

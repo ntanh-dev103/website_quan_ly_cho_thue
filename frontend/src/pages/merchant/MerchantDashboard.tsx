@@ -2,41 +2,49 @@ import { useState, useEffect } from 'react';
 import { TrendingUp, Package, ShieldCheck, Percent } from 'lucide-react';
 import { MetricsCard } from '@/features/analytics/MetricsCard';
 import { RevenueChart } from '@/features/analytics/RevenueChart';
-import { formatCurrency } from '@/shared/lib/utils';
+import { formatCurrency, FALLBACK_PRODUCT_IMAGE } from '@/shared/lib/utils';
 import { useContractStore } from '@/entities/contract/useContractStore';
 import { useAuthStore } from '@/entities/user/useAuthStore';
 import { merchantApi, type MerchantRevenueStatsDto } from '@/api/merchant.api';
 import { CommissionRateCard } from '@/features/merchant/CommissionRateCard';
+import { COMMISSION_RATES } from '@/entities/user/user.types';
 
 export function MerchantDashboard() {
   const { contracts } = useContractStore();
   const { tier, merchantTier } = useAuthStore();
   const activeTier = tier.startsWith('M') ? tier : merchantTier;
+  const effectiveTier = (activeTier.startsWith('M') ? activeTier : 'M1') as keyof typeof COMMISSION_RATES;
+  const initialCommissionRate = COMMISSION_RATES[effectiveTier] ?? 0.15;
+  const initialProductLimit = effectiveTier === 'M1' ? 20 : -1;
 
   const [stats, setStats] = useState<MerchantRevenueStatsDto>({
-    grossRevenue: 45000000,
-    platformCommission: 6750000,
-    netRevenue: 38250000,
-    activeRentalsCount: 12,
-    totalItemsCount: 35,
-    availableItemsCount: 20,
-    maintenanceItemsCount: 3,
-    occupancyRate: 34.3,
-    merchantTier: activeTier || 'M1',
-    commissionRate: activeTier === 'M2' ? 0.10 : 0.15,
-    productCount: 14,
-    productLimit: activeTier === 'M2' ? -1 : 20,
+    grossRevenue: 0,
+    platformCommission: 0,
+    netRevenue: 0,
+    activeRentalsCount: 0,
+    totalItemsCount: 0,
+    availableItemsCount: 0,
+    maintenanceItemsCount: 0,
+    occupancyRate: 0,
+    merchantTier: effectiveTier,
+    commissionRate: initialCommissionRate,
+    productCount: 0,
+    productLimit: initialProductLimit,
   });
 
   useEffect(() => {
-    merchantApi.getStats().then((data) => {
-      if (data) {
-        setStats(data);
-      }
-    });
+    merchantApi.getStats()
+      .then((data) => {
+        if (data) {
+          setStats(data);
+        }
+      })
+      .catch(() => {
+        // Giữ state khởi tạo an toàn, không hiển thị doanh thu ảo
+      });
   }, [activeTier]);
 
-  const rentingCount = stats.activeRentalsCount || contracts.filter(c => c.status === 'RENTING').length;
+  const rentingCount = stats.activeRentalsCount || contracts.filter(c => c.status === 'RENTING' || c.status === 'ACTIVE').length;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -101,7 +109,7 @@ export function MerchantDashboard() {
           <div className="space-y-4">
             {contracts.slice(0, 5).map(contract => (
               <div key={contract.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100 cursor-pointer">
-                <img src={contract.product.images[0]} alt="" className="w-12 h-12 rounded-md object-cover bg-gray-100" />
+                <img src={contract.product.images?.[0] ?? FALLBACK_PRODUCT_IMAGE} alt="" className="w-12 h-12 rounded-md object-cover bg-gray-100" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-900 truncate">{contract.product.name}</p>
                   <p className="text-xs text-gray-500 font-mono">Mã: {contract.contractCode}</p>

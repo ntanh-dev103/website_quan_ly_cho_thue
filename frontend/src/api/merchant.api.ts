@@ -3,7 +3,8 @@ import type { ContractResponseDto } from './contract.api';
 
 export interface ProductItemDto {
   id: number;
-  productId: number;
+  /** ID sản phẩm: giữ nguyên kiểu gốc, không ép Number (mock dùng "prod-1") */
+  productId: string | number;
   productName?: string;
   skuCode: string;
   serialNumber?: string;
@@ -48,28 +49,10 @@ export interface MerchantRevenueStatsDto {
 
 export const merchantApi = {
   getStats: async (merchantId?: number): Promise<MerchantRevenueStatsDto> => {
-    try {
-      const response = await axiosClient.get('/merchant/stats', {
-        params: merchantId ? { merchantId } : undefined,
-      });
-      return response.data?.data || response.data;
-    } catch {
-      // Fallback fallback mock if offline
-      return {
-        grossRevenue: 45000000,
-        platformCommission: 6750000,
-        netRevenue: 38250000,
-        activeRentalsCount: 12,
-        totalItemsCount: 35,
-        availableItemsCount: 20,
-        maintenanceItemsCount: 3,
-        occupancyRate: 34.3,
-        merchantTier: 'M1',
-        commissionRate: 0.15,
-        productCount: 14,
-        productLimit: 20,
-      };
-    }
+    const response = await axiosClient.get('/merchant/stats', {
+      params: merchantId ? { merchantId } : undefined,
+    });
+    return response.data?.data || response.data;
   },
 
   getContracts: async (merchantId?: number, status?: string, page = 0, size = 10): Promise<{ content: ContractResponseDto[]; totalElements: number }> => {
@@ -100,7 +83,7 @@ export const merchantApi = {
     return response.data?.data || response.data;
   },
 
-  getItemsByProductId: async (productId: number): Promise<ProductItemDto[]> => {
+  getItemsByProductId: async (productId: string | number): Promise<ProductItemDto[]> => {
     try {
       const response = await axiosClient.get(`/products/${productId}/items`);
       return response.data?.data || response.data || [];
@@ -120,7 +103,7 @@ export const merchantApi = {
     }
   },
 
-  createProductItem: async (productId: number, req: CreateProductItemReq): Promise<ProductItemDto> => {
+  createProductItem: async (productId: string | number, req: CreateProductItemReq): Promise<ProductItemDto> => {
     const response = await axiosClient.post(`/products/${productId}/items`, req);
     return response.data?.data || response.data;
   },

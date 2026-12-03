@@ -47,7 +47,7 @@ export function ProductCard({ product, fixedWidth = false }: ProductCardProps) {
                 onError={() => setImgError(true)}
               />
             ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center bg-gray-50 text-gray-400">
+              <div className="h-full w-full flex flex-col items-center justify-center bg-gray-50 text-gray-600">
                 <Package className="h-8 w-8 stroke-1 text-gray-300" />
                 <span className="text-[10px] mt-1">RentHub</span>
               </div>
@@ -92,7 +92,7 @@ export function ProductCard({ product, fixedWidth = false }: ProductCardProps) {
                   {ratingValue.toFixed(1)}
                 </span>
                 <span className="text-gray-300">•</span>
-                <span className="text-gray-400 text-[10px]">{rentalsCount}+ thuê</span>
+                <span className="text-gray-600 text-[10px]">{rentalsCount}+ thuê</span>
               </div>
             </div>
 
@@ -102,8 +102,8 @@ export function ProductCard({ product, fixedWidth = false }: ProductCardProps) {
             </h3>
 
             {/* Location & District */}
-            <div className="text-[11px] text-gray-400 mt-auto truncate flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-gray-400 shrink-0" />
+            <div className="text-[11px] text-gray-600 mt-auto truncate flex items-center gap-1">
+              <MapPin className="h-3 w-3 text-gray-600 shrink-0" />
               <span>{product.district ? `${product.district}, ` : ''}{product.city}</span>
             </div>
           </div>
@@ -115,7 +115,7 @@ export function ProductCard({ product, fixedWidth = false }: ProductCardProps) {
             <span className="font-extrabold text-base sm:text-lg text-primary-600 tracking-tight leading-none block tabular-nums">
               {formatCurrency(product.pricePerDay)}
             </span>
-            <span className="text-[10px] text-gray-400 block -mt-0.5">/ ngày</span>
+            <span className="text-[10px] text-gray-600 block -mt-0.5">/ ngày</span>
           </div>
 
           {/* Quick Rent Button (Adds to Ghost Cart without login) */}

@@ -92,27 +92,39 @@ export interface AuthState {
 export type ContractStatus =
   | 'DRAFT'
   | 'PENDING_DEPOSIT'
+  | 'PENDING'
+  | 'APPROVED'
   | 'ACTIVE'
+  | 'RENTING'
+  | 'RETURNED'
   | 'OVERDUE'
   | 'COMPLETED'
+  | 'CANCELED'
   | 'CANCELLED';
 
-export const CONTRACT_STATUS_INFO: Record<ContractStatus, { label: string; color: string; bgColor: string }> = {
+export const CONTRACT_STATUS_INFO: Record<string, { label: string; color: string; bgColor: string }> = {
   DRAFT: { label: 'Nháp', color: 'text-gray-600', bgColor: 'bg-gray-100' },
   PENDING_DEPOSIT: { label: 'Chờ đặt cọc', color: 'text-amber-700', bgColor: 'bg-amber-100' },
+  PENDING: { label: 'Chờ duyệt', color: 'text-amber-700', bgColor: 'bg-amber-100' },
+  APPROVED: { label: 'Đã duyệt', color: 'text-teal-700', bgColor: 'bg-teal-100' },
   ACTIVE: { label: 'Đang thuê', color: 'text-emerald-700', bgColor: 'bg-emerald-100' },
+  RENTING: { label: 'Đang thuê', color: 'text-emerald-700', bgColor: 'bg-emerald-100' },
+  RETURNED: { label: 'Đã trả máy', color: 'text-purple-700', bgColor: 'bg-purple-100' },
   OVERDUE: { label: 'Quá hạn', color: 'text-red-700', bgColor: 'bg-red-100' },
   COMPLETED: { label: 'Hoàn thành', color: 'text-blue-700', bgColor: 'bg-blue-100' },
+  CANCELED: { label: 'Đã hủy', color: 'text-slate-600', bgColor: 'bg-slate-100' },
   CANCELLED: { label: 'Đã hủy', color: 'text-slate-600', bgColor: 'bg-slate-100' },
 };
 
 // ===== Item Status =====
-export type ItemStatus = 'AVAILABLE' | 'RENTED' | 'MAINTENANCE' | 'RETIRED';
+export type ItemStatus = 'AVAILABLE' | 'RENTED' | 'MAINTENANCE' | 'DAMAGED' | 'RESERVED' | 'RETIRED';
 
 export const ITEM_STATUS_INFO: Record<ItemStatus, { label: string; color: string; bgColor: string }> = {
   AVAILABLE: { label: 'Sẵn sàng', color: 'text-emerald-700', bgColor: 'bg-emerald-100' },
   RENTED: { label: 'Đang cho thuê', color: 'text-blue-700', bgColor: 'bg-blue-100' },
   MAINTENANCE: { label: 'Bảo trì', color: 'text-amber-700', bgColor: 'bg-amber-100' },
+  DAMAGED: { label: 'Hư hỏng', color: 'text-rose-700', bgColor: 'bg-rose-100' },
+  RESERVED: { label: 'Đã giữ chỗ', color: 'text-indigo-700', bgColor: 'bg-indigo-100' },
   RETIRED: { label: 'Ngừng hoạt động', color: 'text-gray-600', bgColor: 'bg-gray-100' },
 };
 
@@ -121,10 +133,15 @@ export interface CustomerRegisterData {
   name: string;
   email: string;
   password: string;
+  phone?: string;
+  address?: string;
 }
 
 export interface MerchantRegisterData {
   companyName: string;
+  fullName?: string;
+  phone?: string;
+  address?: string;
   taxCode: string;
   email: string;
   password: string;

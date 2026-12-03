@@ -6,6 +6,7 @@ import { Label } from '@/shared/ui/label';
 import { ImageDropzone } from '@/shared/ui/ImageDropzone';
 import { categories } from '@/entities/product/product.mock';
 import type { Product } from '@/entities/product/product.types';
+import { useProductStore } from '@/entities/product/useProductStore';
 import { toast } from 'sonner';
 
 interface AddEditProductModalProps {
@@ -15,8 +16,13 @@ interface AddEditProductModalProps {
 }
 
 export function AddEditProductModal({ isOpen, onClose, product }: AddEditProductModalProps) {
+  const { addProduct, updateProduct } = useProductStore();
   const [images, setImages] = useState<string[]>(product?.images || []);
-  const [categoryId, setCategoryId] = useState(product?.categoryId || '');
+  const [name, setName] = useState(product?.name || '');
+  const [categoryId, setCategoryId] = useState(product?.categoryId || '1');
+  const [pricePerDay, setPricePerDay] = useState(product?.pricePerDay ? String(product.pricePerDay) : '200000');
+  const [depositAmount, setDepositAmount] = useState(product?.depositAmount ? String(product.depositAmount) : '1000000');
+  const [description, setDescription] = useState(product?.description || '');
   const [eavValues, setEavValues] = useState<Record<string, string>>(() => {
     const vals: Record<string, string> = {};
     if (product) {
@@ -34,7 +40,50 @@ export function AddEditProductModal({ isOpen, onClose, product }: AddEditProduct
       toast.error('Vui lòng thêm ít nhất 1 ảnh sản phẩm');
       return;
     }
-    toast.success(product ? 'Cập nhật sản phẩm thành công!' : 'Thêm sản phẩm thành công!');
+    if (!name.trim()) {
+      toast.error('Vui lòng nhập tên sản phẩm');
+      return;
+    }
+
+    const price = Number(pricePerDay) || 0;
+    const deposit = Number(depositAmount) || 0;
+
+    if (product) {
+      updateProduct(product.id, {
+        name: name.trim(),
+        categoryId,
+        pricePerDay: price,
+        depositAmount: deposit,
+        description: description.trim(),
+        images,
+        imageUrl: images[0],
+      });
+      toast.success('Cập nhật sản phẩm thành công!');
+    } else {
+      addProduct({
+        name: name.trim(),
+        slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        categoryId: categoryId || '1',
+        pricePerDay: price,
+        depositAmount: deposit,
+        description: description.trim(),
+        images,
+        imageUrl: images[0],
+        status: 'AVAILABLE',
+        district: 'Quận 1',
+        city: 'TP. Hồ Chí Minh',
+        eavValues: Object.entries(eavValues).map(([attributeId, value]) => ({ attributeId, value })),
+        merchant: {
+          id: 'm-current',
+          name: 'Cửa hàng của tôi',
+          rating: 5.0,
+          totalReviews: 0,
+          tier: 'M1',
+        },
+        createdAt: new Date().toISOString(),
+      });
+      toast.success('Thêm sản phẩm mới vào kho thành công!');
+    }
     onClose();
   };
 
@@ -55,7 +104,7 @@ export function AddEditProductModal({ isOpen, onClose, product }: AddEditProduct
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Tên sản phẩm *</Label>
-            <Input required defaultValue={product?.name} placeholder="Nhập tên..." />
+            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Nhập tên..." />
           </div>
           <div className="space-y-2">
             <Label>Danh mục *</Label>
@@ -65,7 +114,7 @@ export function AddEditProductModal({ isOpen, onClose, product }: AddEditProduct
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
-                setEavValues({}); // Reset EAV when category changes
+                setEavValues({});
               }}
             >
               <option value="">Chọn danh mục</option>
@@ -80,11 +129,11 @@ export function AddEditProductModal({ isOpen, onClose, product }: AddEditProduct
           </div>
           <div className="space-y-2">
             <Label>Giá thuê / ngày (VNĐ) *</Label>
-            <Input required type="number" defaultValue={product?.pricePerDay} placeholder="Ví dụ: 100000" />
+            <Input required type="number" min={0} value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} placeholder="Ví dụ: 100000" />
           </div>
           <div className="space-y-2">
             <Label>Giá trị tài sản / Tiền cọc gốc (VNĐ) *</Label>
-            <Input required type="number" defaultValue={product?.depositAmount} placeholder="Dùng để tính cọc..." />
+            <Input required type="number" min={0} value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} placeholder="Dùng để tính cọc..." />
           </div>
         </div>
 
@@ -125,7 +174,8 @@ export function AddEditProductModal({ isOpen, onClose, product }: AddEditProduct
           <Label>Mô tả sản phẩm</Label>
           <textarea
             className="flex min-h-[100px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 resize-y"
-            defaultValue={product?.description}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
             placeholder="Mô tả tình trạng, yêu cầu đặc biệt..."
           />
         </div>

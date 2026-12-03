@@ -20,8 +20,7 @@ export function ProfileAndTiersTab() {
     tier, 
     customerTier, 
     merchantTier, 
-    updateUser, 
-    updateTier 
+    updateUser 
   } = useAuthStore();
 
   // Profile Form state
@@ -88,10 +87,10 @@ export function ProfileAndTiersTab() {
     }, 600);
   };
 
-  const handleSimulateM2Upgrade = () => {
-    updateTier('M2');
-    toast.success('Chúc mừng! Bạn đã hoàn thành 10/10 đơn hàng!', {
-      description: 'Tài khoản của bạn đã được nâng cấp lên M2 Pro (Đối tác chuyên nghiệp).',
+  // Tier do backend quyết định — client chỉ gửi yêu cầu xét duyệt
+  const handleRequestM2Upgrade = () => {
+    toast.info('Đã gửi yêu cầu nâng hạng M2 Pro', {
+      description: 'Bộ phận vận hành sẽ xét duyệt hồ sơ. Giới hạn sản phẩm và hoa hồng chỉ thay đổi sau khi được duyệt.',
     });
   };
 
@@ -339,10 +338,10 @@ export function ProfileAndTiersTab() {
 
               <Button
                 size="sm"
-                onClick={handleSimulateM2Upgrade}
+                onClick={handleRequestM2Upgrade}
                 className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs"
               >
-                Mở khóa M2 Pro (Demo Upgrade)
+                Gửi yêu cầu nâng hạng M2 Pro
               </Button>
             </div>
           </div>

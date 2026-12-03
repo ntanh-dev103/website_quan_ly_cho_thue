@@ -67,6 +67,7 @@ export function CatalogFilters() {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <Input
+            key={`search-${query}`}
             placeholder="Tên sản phẩm..."
             className="pl-9"
             defaultValue={query}
@@ -87,6 +88,7 @@ export function CatalogFilters() {
         <div className="flex items-center gap-2">
           <div className="flex-1">
             <Input
+              key={`min-${minPrice ?? 'none'}`}
               type="number"
               min={0}
               placeholder="Từ"
@@ -101,6 +103,7 @@ export function CatalogFilters() {
           <span className="text-gray-400 text-sm shrink-0">—</span>
           <div className="flex-1">
             <Input
+              key={`max-${maxPrice ?? 'none'}`}
               type="number"
               min={0}
               placeholder="Đến"
@@ -228,7 +231,7 @@ export function CatalogFilters() {
                             <span>{sub.name}</span>
                           </div>
                           {isSubActive && (
-                            <span className="text-[10px] bg-white/20 text-white px-1.5 py-0.2 rounded-full">
+                            <span className="text-[10px] bg-white/20 text-white px-1.5 py-0.5 rounded-full">
                               Đang chọn
                             </span>
                           )}

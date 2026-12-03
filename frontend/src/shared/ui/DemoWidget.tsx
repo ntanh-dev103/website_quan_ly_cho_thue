@@ -260,11 +260,14 @@ export function DemoWidget() {
 
       {/* Floating Toggle Pill */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="h-12 w-12 bg-gray-900 text-white rounded-full shadow-xl flex items-center justify-center hover:bg-gray-800 hover:scale-105 active:scale-95 transition-all ring-4 ring-white/80"
         title="Bật/tắt Demo Controller"
+        aria-label="Bảng điều khiển demo role và hạng thành viên"
+        aria-expanded={isOpen}
       >
-        <Settings className={`w-5 h-5 transition-transform duration-500 ${isOpen ? 'rotate-90' : ''}`} />
+        <Settings className={`w-5 h-5 transition-transform duration-500 ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
       </button>
     </div>
   );

@@ -60,6 +60,25 @@ public class ScheduledTasksRunner {
     }
 
     // ═══════════════════════════════════════════════════════════════
+    // Contract Lifecycle: Auto-mark ACTIVE contracts past endDate as OVERDUE
+    // Runs every 5 minutes
+    // ═══════════════════════════════════════════════════════════════
+    @Scheduled(fixedRate = 300000)
+    @Transactional
+    public void markOverdueContracts() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Contract> activeContracts = contractRepository.findByStatus(ContractStatus.ACTIVE);
+        for (Contract contract : activeContracts) {
+            if (contract.getEndDate() != null && contract.getEndDate().isBefore(now)) {
+                contract.setStatus(ContractStatus.OVERDUE);
+                contractRepository.save(contract);
+                log.warn("Contract #{} is past end date ({}) and marked as OVERDUE",
+                        contract.getId(), contract.getEndDate());
+            }
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
     // V2.0 Rule 8: Dispute SLA — auto-payout after 48h window
     // Runs every 15 minutes
     // ═══════════════════════════════════════════════════════════════
@@ -85,7 +104,7 @@ public class ScheduledTasksRunner {
                     paymentRepository.save(Payment.builder()
                             .contract(contract)
                             .transactionId(trxPayout)
-                            .accountId("SYS_ESCROW")
+                            .accountId("SYS_DEP")
                             .paymentType(PaymentType.REFUND)
                             .debitAmount(payoutAmount)
                             .creditAmount(0.0)

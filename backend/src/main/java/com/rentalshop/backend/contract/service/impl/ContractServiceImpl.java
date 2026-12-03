@@ -21,11 +21,14 @@ import com.rentalshop.backend.contract.dto.request.DamageAssessmentRequest;
 import com.rentalshop.backend.contract.dto.request.ReturnItemsRequest;
 
 import com.rentalshop.backend.common.exception.BadRequestException;
+import com.rentalshop.backend.common.exception.ConflictException;
 import com.rentalshop.backend.common.exception.NotFoundException;
 import com.rentalshop.backend.contract.repository.ContractRepository;
 import com.rentalshop.backend.customer.repository.CustomerRepository;
 import com.rentalshop.backend.contract.repository.PaymentRepository;
 import com.rentalshop.backend.product.repository.ProductItemRepository;
+import com.rentalshop.backend.auth.entity.User;
+import com.rentalshop.backend.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -35,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -52,6 +56,7 @@ public class ContractServiceImpl implements ContractService {
     private final ProductItemStateService stateService;
     private final PaymentGatewayService paymentGatewayService;
     private final ThirdPartyLogisticsService logisticsService;
+    private final SecurityUtils securityUtils;
 
     @Transactional
     public ContractResponse createContract(CreateContractRequest request) {
@@ -64,21 +69,24 @@ public class ContractServiceImpl implements ContractService {
             customer = customerRepository.findById(request.getCustomerId()).orElse(null);
         }
         if (customer == null) {
-            List<Customer> allCustomers = customerRepository.findAll();
-            if (!allCustomers.isEmpty()) {
-                customer = allCustomers.get(0);
-            } else {
-                customer = customerRepository.save(Customer.builder()
-                        .fullName("Khách hàng mặc định")
-                        .phone("090" + (1000000 + (int)(Math.random() * 8999999)))
-                        .cccd("001202" + (100000 + (int)(Math.random() * 899999)))
-                        .email("customer@rentnest.vn")
-                        .address("Hà Nội, Việt Nam")
-                        .tier(CustomerTier.STANDARD)
-                        .totalSpent(0.0)
-                        .isDeleted(false)
-                        .build());
+            User currentUser = securityUtils.getCurrentUser().orElse(null);
+            if (currentUser != null) {
+                customer = customerRepository.findByEmail(currentUser.getEmail())
+                        .or(() -> customerRepository.findByPhone(currentUser.getPhone()))
+                        .orElseGet(() -> customerRepository.save(Customer.builder()
+                                .fullName(currentUser.getFullName())
+                                .phone(currentUser.getPhone() != null && !currentUser.getPhone().isBlank() ? currentUser.getPhone() : "090" + (1000000 + (int)(Math.random() * 8999999)))
+                                .cccd("001202" + (100000 + (int)(Math.random() * 899999)))
+                                .email(currentUser.getEmail() != null ? currentUser.getEmail() : currentUser.getUsername())
+                                .address(currentUser.getAddress() != null ? currentUser.getAddress() : "Việt Nam")
+                                .tier(CustomerTier.STANDARD)
+                                .totalSpent(0.0)
+                                .isDeleted(false)
+                                .build()));
             }
+        }
+        if (customer == null) {
+            throw new BadRequestException("Vui lòng đăng nhập hoặc cung cấp customerId hợp lệ để tạo hợp đồng");
         }
 
         List<ProductItem> items = new ArrayList<>();
@@ -87,33 +95,45 @@ public class ContractServiceImpl implements ContractService {
             if (items.size() != request.getItemIds().size()) {
                 throw new BadRequestException("Một số vật phẩm không tồn tại");
             }
+            for (ProductItem item : items) {
+                if (item.getStatus() != ItemStatus.AVAILABLE) {
+                    throw new ConflictException("Thiết bị " + item.getSkuCode() + " hiện không sẵn sàng");
+                }
+            }
+            Long conflicts = productItemRepository.countConflictingContractsForItemIds(
+                    request.getItemIds(), request.getStartDate(), request.getEndDate());
+            if (conflicts != null && conflicts > 0) {
+                throw new ConflictException("Một hoặc nhiều thiết bị đã có hợp đồng thuê trong khoảng thời gian này");
+            }
         } else if (request.getProductId() != null) {
             com.rentalshop.backend.product.entity.Product product = productRepository.findById(request.getProductId())
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy sản phẩm ID: " + request.getProductId()));
             
-            List<ProductItem> existingItems = productItemRepository.findByProductId(product.getId());
-            if (existingItems.isEmpty()) {
-                // Auto seed 3 items for this product
-                for (int i = 1; i <= 3; i++) {
-                    ProductItem pi = ProductItem.builder()
-                            .product(product)
-                            .skuCode("SKU-" + product.getId() + "-" + String.format("%03d", i))
-                            .status(ItemStatus.AVAILABLE)
-                            .notes("Kho sẵn sàng")
-                            .build();
-                    existingItems.add(productItemRepository.save(pi));
+            int qty = (request.getQuantity() != null && request.getQuantity() > 0) ? request.getQuantity() : 1;
+            List<ProductItem> availables = productItemRepository.findAvailableItemsForRent(
+                    product.getId(), request.getStartDate(), request.getEndDate());
+
+            if (availables.size() < qty) {
+                List<ProductItem> existingItems = productItemRepository.findByProductId(product.getId());
+                if (existingItems.isEmpty()) {
+                    for (int i = 1; i <= Math.max(3, qty); i++) {
+                        ProductItem pi = ProductItem.builder()
+                                .product(product)
+                                .skuCode("SKU-" + product.getId() + "-" + String.format("%03d", i))
+                                .status(ItemStatus.AVAILABLE)
+                                .notes("Kho sẵn sàng")
+                                .build();
+                        productItemRepository.save(pi);
+                    }
+                    availables = productItemRepository.findAvailableItemsForRent(
+                            product.getId(), request.getStartDate(), request.getEndDate());
                 }
             }
-            int qty = (request.getQuantity() != null && request.getQuantity() > 0) ? request.getQuantity() : 1;
-            List<ProductItem> availables = existingItems.stream()
-                    .filter(pi -> pi.getStatus() == ItemStatus.AVAILABLE)
-                    .limit(qty)
-                    .collect(Collectors.toList());
-            if (availables.isEmpty()) {
-                // Use first item for contract
-                availables.add(existingItems.get(0));
+
+            if (availables.size() < qty) {
+                throw new ConflictException("Sản phẩm đã hết hàng trong khoảng thời gian đã chọn");
             }
-            items = availables;
+            items = availables.subList(0, qty);
         } else {
             throw new BadRequestException("Vui lòng cung cấp productId hoặc itemIds");
         }
@@ -126,7 +146,7 @@ public class ContractServiceImpl implements ContractService {
             totalItemMarketValue += depPrice;
         }
 
-        long days = Duration.between(request.getStartDate(), request.getEndDate()).toDays();
+        long days = ChronoUnit.DAYS.between(request.getStartDate().toLocalDate(), request.getEndDate().toLocalDate()) + 1;
         if (days <= 0) days = 1;
 
         double totalRentFee = totalRentPricePerDay * days;
@@ -134,12 +154,19 @@ public class ContractServiceImpl implements ContractService {
         // Dynamic Deposit Rate based on Customer Tier:
         // C1: 40%, C2: 30%, C3: 15%, C4: 0%
         double depositRate = 0.40;
-        String tierStr = request.getCustomerTier() != null ? request.getCustomerTier().toUpperCase() : "";
-        if ("C4".equals(tierStr) || customer.getTier() == CustomerTier.VIP) {
+        String tierStr = "";
+        User currentUser = securityUtils.getCurrentUser().orElse(null);
+        if (currentUser != null && currentUser.getCustomerTier() != null) {
+            tierStr = currentUser.getCustomerTier().toUpperCase();
+        } else if (customer.getTier() != null) {
+            tierStr = customer.getTier().name();
+        }
+
+        if ("C4".equals(tierStr) || "DIAMOND".equalsIgnoreCase(tierStr) || "VIP".equalsIgnoreCase(tierStr) || customer.getTier() == CustomerTier.VIP) {
             depositRate = 0.0;
-        } else if ("C3".equals(tierStr)) {
+        } else if ("C3".equals(tierStr) || "GOLD".equalsIgnoreCase(tierStr)) {
             depositRate = 0.15;
-        } else if ("C2".equals(tierStr)) {
+        } else if ("C2".equals(tierStr) || "SILVER".equalsIgnoreCase(tierStr)) {
             depositRate = 0.30;
         } else {
             depositRate = 0.40;
@@ -147,6 +174,14 @@ public class ContractServiceImpl implements ContractService {
 
         double depositAmount = Math.round(totalItemMarketValue * depositRate);
         double deliveryFee = request.getDeliveryFee() != null ? request.getDeliveryFee() : 0.0;
+        if (deliveryFee == 0.0 && request.getDeliveryAddress() != null && !request.getDeliveryAddress().trim().isEmpty()) {
+            String addr = request.getDeliveryAddress().toLowerCase();
+            if (addr.contains("hồ chí minh") || addr.contains("hcm") || addr.contains("hà nội") || addr.contains("đà nẵng")) {
+                deliveryFee = 30000.0;
+            } else {
+                deliveryFee = 50000.0;
+            }
+        }
 
         Contract contract = Contract.builder()
                 .customer(customer)
@@ -278,9 +313,9 @@ public class ContractServiceImpl implements ContractService {
         LocalDateTime returnDate = request.getActualReturnDate() != null ? request.getActualReturnDate() : LocalDateTime.now();
 
         long daysLate = 0;
-        if (returnDate.isAfter(contract.getEndDate())) {
-            daysLate = Duration.between(contract.getEndDate(), returnDate).toDays();
-            if (daysLate == 0) daysLate = 1;
+        if (returnDate.toLocalDate().isAfter(contract.getEndDate().toLocalDate())) {
+            daysLate = ChronoUnit.DAYS.between(contract.getEndDate().toLocalDate(), returnDate.toLocalDate());
+            if (daysLate <= 0) daysLate = 1;
         }
 
         double newPenalty = Math.min(contract.getTotalRentFee(), contract.getTotalRentFee() * 0.05 * daysLate);
@@ -298,14 +333,26 @@ public class ContractServiceImpl implements ContractService {
         if (contract.getDetails() != null) {
             for (ContractDetail detail : contract.getDetails()) {
                 Long itemId = detail.getItem().getId();
-                detail.setIsReturned(true);
-                detail.setActualReturnDate(returnDate);
-                if (damagedIds.contains(itemId)) {
+                boolean isItemReturned = Boolean.TRUE.equals(detail.getIsReturned())
+                        || (returnedIds.isEmpty() && damagedIds.isEmpty())
+                        || returnedIds.contains(itemId)
+                        || damagedIds.contains(itemId);
+
+                if (isItemReturned) {
+                    detail.setIsReturned(true);
+                    detail.setActualReturnDate(returnDate);
+                    if (damagedIds.contains(itemId)) {
+                        detail.setIsDamaged(true);
+                        stateService.transitionStatus(itemId, ItemStatus.DAMAGED);
+                    } else {
+                        detail.setIsDamaged(false);
+                        stateService.transitionStatus(itemId, ItemStatus.AVAILABLE);
+                    }
+                } else {
+                    // Item was never returned (lost / missing)
+                    detail.setIsReturned(false);
                     detail.setIsDamaged(true);
                     stateService.transitionStatus(itemId, ItemStatus.DAMAGED);
-                } else {
-                    detail.setIsDamaged(false);
-                    stateService.transitionStatus(itemId, ItemStatus.AVAILABLE);
                 }
             }
         }
@@ -317,16 +364,21 @@ public class ContractServiceImpl implements ContractService {
         if (contract.getDepositAmount() >= totalDeduction) {
             double refund = contract.getDepositAmount() - totalDeduction;
             contract.setRefundAmount(refund);
+            if (totalDeduction > 0) {
+                String trxComp = UUID.randomUUID().toString();
+                recordTransaction(contract, PaymentType.PENALTY, totalDeduction,
+                        "SYS_DEP", "SYS_PENALTY", trxComp);
+            }
             if (refund > 0) {
                 recordTransaction(contract, PaymentType.REFUND, refund,
                         "SYS_DEP", "CUST_" + contract.getCustomer().getId(), trxRefund);
             }
-            if (totalDeduction > 0) {
-                String trxComp = UUID.randomUUID().toString();
-                recordTransaction(contract, PaymentType.PENALTY, totalDeduction,
-                        "CUST_" + contract.getCustomer().getId(), "SYS_PENALTY", trxComp);
-            }
         } else {
+            if (contract.getDepositAmount() > 0) {
+                String trxDepPenalty = UUID.randomUUID().toString();
+                recordTransaction(contract, PaymentType.PENALTY, contract.getDepositAmount(),
+                        "SYS_DEP", "SYS_PENALTY", trxDepPenalty);
+            }
             double debt = totalDeduction - contract.getDepositAmount();
             contract.setRefundAmount(0.0);
             recordTransaction(contract, PaymentType.DEBT, debt,
@@ -335,11 +387,13 @@ public class ContractServiceImpl implements ContractService {
 
         // --- V2.0 Rule 9: Tính toán hoa hồng sàn dựa trên Merchant Tier (M1: 15%, M2: 10%, M3: 5%, M4: 2%) ---
         String merchantTier = "M1";
+        Long merchantId = null;
         if (contract.getDetails() != null && !contract.getDetails().isEmpty()) {
             ContractDetail firstDetail = contract.getDetails().get(0);
             if (firstDetail.getItem() != null && firstDetail.getItem().getProduct() != null 
                     && firstDetail.getItem().getProduct().getMerchant() != null) {
                 com.rentalshop.backend.auth.entity.User merchant = firstDetail.getItem().getProduct().getMerchant();
+                merchantId = merchant.getId();
                 if (merchant.getMerchantTier() != null) {
                     merchantTier = merchant.getMerchantTier().toUpperCase();
                 }
@@ -353,6 +407,20 @@ public class ContractServiceImpl implements ContractService {
         };
         double commissionFee = Math.round(contract.getTotalRentFee() * commissionRate);
         double netMerchantPayout = contract.getTotalRentFee() - commissionFee;
+
+        // Record merchant payout and platform commission from escrow rent account
+        String merchantAccount = merchantId != null ? "MERCH_" + merchantId : "MERCH_DEFAULT";
+        if (netMerchantPayout > 0) {
+            String trxPayout = UUID.randomUUID().toString();
+            recordTransaction(contract, PaymentType.RENT_PAYOUT, netMerchantPayout,
+                    "SYS_RENT", merchantAccount, trxPayout);
+        }
+        if (commissionFee > 0) {
+            String trxComm = UUID.randomUUID().toString();
+            recordTransaction(contract, PaymentType.COMMISSION, commissionFee,
+                    "SYS_RENT", "SYS_COMMISSION", trxComm);
+        }
+
         log.info("Contract #{} settlement completed. Merchant tier: {}, Commission rate: {}%, Platform commission: {}, Net payout: {}",
                 contract.getId(), merchantTier, (commissionRate * 100), commissionFee, netMerchantPayout);
 
@@ -371,6 +439,8 @@ public class ContractServiceImpl implements ContractService {
             throw new BadRequestException("Không thể hủy hợp đồng này");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+
         if (contract.getStatus() == ContractStatus.PENDING || contract.getStatus() == ContractStatus.PENDING_DEPOSIT || contract.getStatus() == ContractStatus.DRAFT) {
             contract.setStatus(ContractStatus.CANCELED);
             contract.setEscrowStatus(EscrowStatus.RELEASED);
@@ -381,28 +451,64 @@ public class ContractServiceImpl implements ContractService {
             }
         } else if (contract.getStatus() == ContractStatus.ACTIVE) {
             contract.setStatus(ContractStatus.CANCELED);
-            
-            long hoursSinceCreation = Duration.between(contract.getStartDate(), LocalDateTime.now()).toHours();
-            
-            String trxCancel = UUID.randomUUID().toString();
-            if (hoursSinceCreation >= 24) {
-                recordTransaction(contract, PaymentType.REFUND, contract.getTotalRentFee() + contract.getDepositAmount(),
-                        "SYS_RENT", "CUST_" + contract.getCustomer().getId(), trxCancel);
-                contract.setEscrowStatus(EscrowStatus.RELEASED);
+
+            boolean isBeforeStart = now.isBefore(contract.getStartDate());
+            if (isBeforeStart) {
+                Duration leadTime = Duration.between(now, contract.getStartDate());
+                if (leadTime.toHours() >= 24) {
+                    // Hủy trước ngày bắt đầu >= 24h: hoàn 100% tiền thuê + 100% tiền cọc
+                    contract.setRefundAmount(contract.getTotalRentFee() + contract.getDepositAmount());
+                    if (contract.getTotalRentFee() > 0) {
+                        recordTransaction(contract, PaymentType.REFUND, contract.getTotalRentFee(),
+                                "SYS_RENT", "CUST_" + contract.getCustomer().getId(), UUID.randomUUID().toString());
+                    }
+                    if (contract.getDepositAmount() > 0) {
+                        recordTransaction(contract, PaymentType.REFUND, contract.getDepositAmount(),
+                                "SYS_DEP", "CUST_" + contract.getCustomer().getId(), UUID.randomUUID().toString());
+                    }
+                } else {
+                    // Hủy trong vòng 24h trước khi bắt đầu: hoàn tiền thuê, tịch thu tiền cọc làm phạt
+                    contract.setRefundAmount(contract.getTotalRentFee());
+                    if (contract.getTotalRentFee() > 0) {
+                        recordTransaction(contract, PaymentType.REFUND, contract.getTotalRentFee(),
+                                "SYS_RENT", "CUST_" + contract.getCustomer().getId(), UUID.randomUUID().toString());
+                    }
+                    if (contract.getDepositAmount() > 0) {
+                        recordTransaction(contract, PaymentType.PENALTY, contract.getDepositAmount(),
+                                "SYS_DEP", "SYS_PENALTY", UUID.randomUUID().toString());
+                    }
+                }
             } else {
-                recordTransaction(contract, PaymentType.REFUND, contract.getTotalRentFee(),
-                        "SYS_RENT", "CUST_" + contract.getCustomer().getId(), trxCancel);
-                String trxPenalty = UUID.randomUUID().toString();
-                recordTransaction(contract, PaymentType.PENALTY, contract.getDepositAmount(),
-                        "CUST_" + contract.getCustomer().getId(), "SYS_PENALTY", trxPenalty);
-                contract.setEscrowStatus(EscrowStatus.RELEASED);
+                // Hủy khi hợp đồng đã bắt đầu: Tính tiền thuê pro-rated theo số ngày đã qua
+                long totalDays = ChronoUnit.DAYS.between(contract.getStartDate().toLocalDate(), contract.getEndDate().toLocalDate()) + 1;
+                if (totalDays <= 0) totalDays = 1;
+                long usedDays = ChronoUnit.DAYS.between(contract.getStartDate().toLocalDate(), now.toLocalDate()) + 1;
+                usedDays = Math.max(1, Math.min(usedDays, totalDays));
+
+                double dailyRent = contract.getTotalRentFee() / totalDays;
+                double usedRent = Math.round(dailyRent * usedDays);
+                double unusedRent = Math.max(0.0, contract.getTotalRentFee() - usedRent);
+
+                // Hoàn lại tiền thuê chưa sử dụng
+                if (unusedRent > 0) {
+                    recordTransaction(contract, PaymentType.REFUND, unusedRent,
+                            "SYS_RENT", "CUST_" + contract.getCustomer().getId(), UUID.randomUUID().toString());
+                }
+                // Hoàn lại tiền cọc
+                if (contract.getDepositAmount() > 0) {
+                    recordTransaction(contract, PaymentType.REFUND, contract.getDepositAmount(),
+                            "SYS_DEP", "CUST_" + contract.getCustomer().getId(), UUID.randomUUID().toString());
+                }
+                contract.setRefundAmount(unusedRent + contract.getDepositAmount());
             }
+
+            contract.setEscrowStatus(EscrowStatus.RELEASED);
 
             if (contract.getDetails() != null) {
                 for (ContractDetail detail : contract.getDetails()) {
-                    if (!detail.getIsReturned()) {
-                        stateService.transitionStatus(detail.getItem().getId(), ItemStatus.AVAILABLE);
-                    }
+                    detail.setIsReturned(true);
+                    detail.setActualReturnDate(now);
+                    stateService.transitionStatus(detail.getItem().getId(), ItemStatus.AVAILABLE);
                 }
             }
         }
@@ -419,9 +525,29 @@ public class ContractServiceImpl implements ContractService {
     }
 
     public ContractResponse getContractById(Long id) {
-        return contractRepository.findById(id)
-                .map(this::mapToDto)
+        Contract contract = contractRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hợp đồng"));
+
+        // Authorization check: Admin, Contract Customer, or Contract Merchant
+        if (!securityUtils.isAdmin()) {
+            User currentUser = securityUtils.getCurrentUser().orElse(null);
+            if (currentUser != null) {
+                boolean isCustomer = contract.getCustomer() != null &&
+                        (currentUser.getEmail() != null && currentUser.getEmail().equalsIgnoreCase(contract.getCustomer().getEmail())
+                        || currentUser.getPhone() != null && currentUser.getPhone().equals(contract.getCustomer().getPhone()));
+
+                boolean isMerchant = contract.getDetails() != null && contract.getDetails().stream().anyMatch(d ->
+                        d.getItem() != null && d.getItem().getProduct() != null && d.getItem().getProduct().getMerchant() != null
+                        && currentUser.getId().equals(d.getItem().getProduct().getMerchant().getId())
+                );
+
+                if (!isCustomer && !isMerchant) {
+                    throw new BadRequestException("Bạn không có quyền truy cập hợp đồng này");
+                }
+            }
+        }
+
+        return mapToDto(contract);
     }
 
     @Transactional

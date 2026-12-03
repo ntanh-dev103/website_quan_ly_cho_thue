@@ -6,7 +6,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Button } from '@/shared/ui/button';
 import { TierBadge } from '@/shared/ui/TierBadge';
 import { VirtualTable } from '@/shared/ui/VirtualTable';
-import { formatCurrency } from '@/shared/lib/utils';
+import { formatCurrency, FALLBACK_PRODUCT_IMAGE } from '@/shared/lib/utils';
 import { catalogApi, type PaginatedResult } from '@/api/catalog.api';
 import { type Product } from '@/entities/product/product.types';
 import { useCatalogFilterStore } from './useCatalogFilterStore';
@@ -130,7 +130,7 @@ export function ProductGrid() {
       cell: (item: Product) => (
         <Link to={`/products/${item.id}`} className="flex items-center gap-3 py-1 group">
           <img
-            src={item.images[0]}
+            src={item.images?.[0] ?? FALLBACK_PRODUCT_IMAGE}
             alt={item.name}
             className="h-10 w-10 rounded-lg object-cover bg-gray-100 shrink-0 border border-gray-100"
           />

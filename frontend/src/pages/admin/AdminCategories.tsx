@@ -41,15 +41,29 @@ function SortableCategoryItem({ category, depth, onEdit, onDelete }: { category:
         <span className="bg-gray-100 px-2 py-0.5 rounded-full">{category.availableAttributes.length} EAV</span>
       </div>
       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button onClick={() => onEdit(category)} className="p-1 text-gray-500 hover:text-primary-600"><Edit2 className="h-3.5 w-3.5" /></button>
-        <button onClick={() => onDelete(category)} className="p-1 text-gray-500 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
+        <button
+          type="button"
+          onClick={() => onEdit(category)}
+          className="p-1.5 text-gray-500 hover:text-primary-600"
+          aria-label={`Sửa danh mục ${category.name}`}
+        >
+          <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(category)}
+          className="p-1.5 text-gray-500 hover:text-red-600"
+          aria-label={`Xóa danh mục ${category.name}`}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
 }
 
 export function AdminCategories() {
-  const { categories, updateCategory } = useCategoryStore();
+  const { categories, updateCategory, deleteCategory } = useCategoryStore();
   const [activeCat, setActiveCat] = useState<Category | null>(categories[0] || null);
 
   // Flatten categories for simple rendering in Demo
@@ -72,7 +86,11 @@ export function AdminCategories() {
       toast.error('Không thể xóa danh mục đang chứa danh mục con!');
       return;
     }
-    toast.success('Xóa danh mục thành công (Mock)');
+    deleteCategory(cat.id);
+    if (activeCat?.id === cat.id) {
+      setActiveCat(null);
+    }
+    toast.success(`Đã xóa danh mục ${cat.name}!`);
   };
 
   const handleEavChange = (attrId: string, field: string, value: any) => {

@@ -83,7 +83,7 @@ export function ProductDetailPage() {
   const isGuestG1 = role === 'GUEST' && tier === 'G1';
 
   return (
-    <div className="bg-[#F9FAFB] min-h-screen pb-24 lg:pb-12">
+    <div className="bg-gray-50 min-h-screen pb-24 lg:pb-12">
       <div className="max-w-7xl mx-auto px-6 py-8">
         
         {/* Breadcrumb */}
@@ -219,7 +219,7 @@ export function ProductDetailPage() {
                       <span className="font-medium text-slate-600 text-xs sm:text-sm">
                         Giá trị tài sản niêm yết (Gốc)
                       </span>
-                      <span className="font-extrabold text-[#0284C7] mt-0.5 sm:mt-0 text-base">
+                      <span className="font-extrabold text-sky-600 mt-0.5 sm:mt-0 text-base">
                         {formatCurrency(product.depositAmount || product.pricePerDay * 10)}
                       </span>
                     </div>
@@ -229,15 +229,15 @@ export function ProductDetailPage() {
                 {isGuestG1 && (
                   <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/60 backdrop-blur-[3px] rounded-2xl border border-slate-200">
                     <div className="bg-white p-6 sm:p-7 rounded-3xl shadow-2xl flex flex-col items-center text-center max-w-sm border border-slate-100">
-                      <div className="h-12 w-12 bg-cyan-50 rounded-2xl flex items-center justify-center mb-3 text-[#06B6D4] border border-cyan-100">
+                      <div className="h-12 w-12 bg-cyan-50 rounded-2xl flex items-center justify-center mb-3 text-cyan-500 border border-cyan-100">
                         <Lock className="h-6 w-6" />
                       </div>
                       <h3 className="font-bold text-slate-900 mb-1 text-base">Đăng nhập để xem</h3>
                       <p className="text-xs text-slate-500 mb-5 leading-relaxed">
-                        Thông số kỹ thuật chi tiết chỉ dành cho thành viên đã đăng nhập hệ thống RentalShop.
+                        Thông số kỹ thuật chi tiết chỉ dành cho thành viên đã đăng nhập hệ thống RentHub.
                       </p>
                       <Link to="/login">
-                        <Button className="font-bold bg-gradient-to-r from-[#06B6D4] to-[#2563EB] hover:from-[#0891B2] hover:to-[#1D4ED8] text-white rounded-xl shadow-md shadow-cyan-500/20">
+                        <Button className="font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white rounded-xl shadow-md shadow-cyan-500/20">
                           Đăng nhập ngay
                         </Button>
                       </Link>

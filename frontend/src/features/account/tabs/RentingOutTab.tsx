@@ -24,7 +24,7 @@ interface RentingOutTabProps {
 }
 
 export function RentingOutTab({ onSelectTab }: RentingOutTabProps) {
-  const { tier, merchantTier, updateTier } = useAuthStore();
+  const { tier, merchantTier } = useAuthStore();
   const [orders, setOrders] = useState<IncomingOrder[]>(mockIncomingOrders);
   const [autoApprove, setAutoApprove] = useState(false);
 
@@ -50,10 +50,10 @@ export function RentingOutTab({ onSelectTab }: RentingOutTabProps) {
     toast.info(`Đã từ chối đơn hàng ${contractCode}. Cọc Escrow của khách đã được giải tỏa hoàn trả.`);
   };
 
-  const handleUpgradeToM2 = () => {
-    updateTier('M2');
-    toast.success('Đã nâng cấp lên M2 Pro thành công!', {
-      description: 'Giới hạn 20 sản phẩm đã được dỡ bỏ. Hoa hồng sàn giảm xuống 10%. Tính năng Auto-Approve đã sẵn sàng.',
+  // Tier do backend quyết định — client chỉ gửi yêu cầu xét duyệt
+  const handleRequestUpgrade = () => {
+    toast.info('Đã gửi yêu cầu nâng hạng M2 Pro', {
+      description: 'Giới hạn 20 sản phẩm và hoa hồng 10% sẽ áp dụng sau khi hồ sơ được duyệt.',
     });
   };
 
@@ -78,11 +78,11 @@ export function RentingOutTab({ onSelectTab }: RentingOutTabProps) {
 
           <div className="flex items-center gap-2 shrink-0">
             <Button
-              onClick={handleUpgradeToM2}
+              onClick={handleRequestUpgrade}
               className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg px-4 shadow-sm"
             >
               <Sparkles className="h-4 w-4 mr-1.5" />
-              Nâng cấp lên M2 Pro
+              Gửi yêu cầu nâng hạng M2 Pro
             </Button>
             <Button
               variant="outline"
@@ -253,7 +253,7 @@ export function RentingOutTab({ onSelectTab }: RentingOutTabProps) {
                           />
                           <div>
                             <p className="font-bold text-gray-900">{order.customerName}</p>
-                            <span className="inline-block text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.2 rounded">
+                            <span className="inline-block text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">
                               {order.customerTier}
                             </span>
                           </div>

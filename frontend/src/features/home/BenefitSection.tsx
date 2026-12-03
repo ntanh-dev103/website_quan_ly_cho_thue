@@ -11,9 +11,9 @@ export function BenefitSection() {
         <div className="lg:col-span-2 rounded-3xl bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50 border border-slate-200/80 flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:border-slate-300">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#0284C7] text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5 text-[#06B6D4]" />
-                <span>Độc Quyền Tại RentalShop</span>
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-sky-600 text-xs font-bold uppercase tracking-wider">
+                <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
+                <span>Độc Quyền Tại RentHub</span>
               </div>
               <span className="text-xs text-slate-400 font-medium">Bảo chứng uy tín người dùng</span>
             </div>
@@ -29,8 +29,9 @@ export function BenefitSection() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
               {[
                 { tier: 'C1 Đồng', deposit: 'Cọc 40%', perk: 'Thành viên mới', color: 'border-slate-200 bg-slate-50 text-slate-700' },
-                { tier: 'C2 Bạc', deposit: 'Cọc 25%', perk: 'Thuê từ 3 đơn', color: 'border-blue-200 bg-blue-50 text-blue-800' },
-                { tier: 'C3 Vàng', deposit: 'Cọc 10%', perk: 'Giảm 10% phí thuê', color: 'border-amber-200 bg-amber-50 text-amber-800' },
+                // Khớp DEPOSIT_RATES trong user.types.ts: C2 = 30%, C3 = 15%
+                { tier: 'C2 Bạc', deposit: 'Cọc 30%', perk: 'Thuê từ 3 đơn', color: 'border-blue-200 bg-blue-50 text-blue-800' },
+                { tier: 'C3 Vàng', deposit: 'Cọc 15%', perk: 'Giảm 15% phí thuê', color: 'border-amber-200 bg-amber-50 text-amber-800' },
                 { tier: 'C4 Kim Cương', deposit: 'Miễn cọc 0đ', perk: 'Thanh toán Net-30', color: 'border-cyan-300 bg-cyan-50 text-cyan-900 font-bold' },
               ].map((t) => (
                 <div key={t.tier} className={`p-3 rounded-2xl border ${t.color} flex flex-col justify-between`}>
@@ -49,7 +50,7 @@ export function BenefitSection() {
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
             <span className="text-xs text-slate-500 font-medium">Bắt đầu ngay hôm nay để nhận hạng C1 tự động</span>
-            <Link to="/register" className="inline-flex items-center gap-1 text-xs font-bold text-[#0284C7] hover:text-blue-700 transition-colors">
+            <Link to="/register" className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-blue-700 transition-colors">
               <span>Tìm hiểu chính sách Tier</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
@@ -84,7 +85,7 @@ export function BenefitSection() {
 
           <div className="mt-6 pt-4 border-t border-slate-100">
             <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              <Clock className="h-3.5 w-3.5 text-[#06B6D4]" />
+              <Clock className="h-3.5 w-3.5 text-cyan-500" />
               <span>Giao nhận hỏa tốc 2 giờ nội thành</span>
             </div>
           </div>

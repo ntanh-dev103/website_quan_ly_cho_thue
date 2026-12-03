@@ -65,7 +65,12 @@ public class AuthServiceImpl implements AuthService {
 
         Role role = Role.CUSTOMER;
         if ("MERCHANT".equalsIgnoreCase(request.getRole())) {
-            role = Role.MERCHANT;
+            // New merchant registrations start as CUSTOMER with pending merchant status
+            // Elevated to Role.MERCHANT only upon Admin approval
+            role = Role.CUSTOMER;
+            if (request.getCompanyName() == null || request.getCompanyName().isBlank()) {
+                request.setCompanyName("Hộ kinh doanh " + request.getFullName());
+            }
         }
 
         User newUser = User.builder()
@@ -98,8 +103,9 @@ public class AuthServiceImpl implements AuthService {
     }
 
     public LoginResponse refresh(RefreshRequest request) {
-        if (!tokenProvider.validateToken(request.getRefreshToken())) {
-            throw new BadRequestException("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại");
+        if (!tokenProvider.validateToken(request.getRefreshToken()) || 
+                !"refresh".equalsIgnoreCase(tokenProvider.getTokenType(request.getRefreshToken()))) {
+            throw new BadRequestException("Phiên đăng nhập đã hết hạn hoặc Refresh Token không hợp lệ. Vui lòng đăng nhập lại");
         }
 
         String username = tokenProvider.getUsernameFromJWT(request.getRefreshToken());

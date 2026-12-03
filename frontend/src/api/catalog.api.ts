@@ -140,7 +140,8 @@ export interface PaginatedResult<T> {
 }
 
 export interface ProductAvailability {
-  productId: number;
+  /** Có thể là ID số (backend) hoặc slug dạng "prod-1" (mock) — không ép Number để tránh NaN */
+  productId: string | number;
   productName: string;
   totalItems: number;
   availableItems: number;
@@ -152,7 +153,7 @@ export interface ProductAvailability {
 }
 
 export interface RentalCalculationReq {
-  productId: number;
+  productId: string | number;
   startDate: string;
   endDate: string;
   deliveryAddress?: string;
@@ -160,7 +161,7 @@ export interface RentalCalculationReq {
 }
 
 export interface RentalCalculationRes {
-  productId: number;
+  productId: string | number;
   productName: string;
   pricePerDay: number;
   rentalDays: number;
@@ -374,30 +375,19 @@ export const catalogApi = {
    * Kiểm tra tình trạng sẵn sàng và các khoảng ngày đã kín máy (Backend: GET /api/products/{id}/availability)
    */
   getProductAvailability: async (id: string | number): Promise<ProductAvailability> => {
-    try {
-      const res = await axiosClient.get<any, ApiResponse<ProductAvailability>>(`/products/${id}/availability`);
-      const data: ProductAvailability = res?.data || (res as any);
-      if (data && data.productId) {
-        return data;
-      }
-      return {
-        productId: Number(id),
-        productName: '',
-        totalItems: 3,
-        availableItems: 3,
-        isAvailable: true,
-        bookedDateRanges: [],
-      };
-    } catch {
-      return {
-        productId: Number(id),
-        productName: '',
-        totalItems: 3,
-        availableItems: 3,
-        isAvailable: true,
-        bookedDateRanges: [],
-      };
+    const res = await axiosClient.get<any, ApiResponse<ProductAvailability>>(`/products/${id}/availability`);
+    const data: ProductAvailability = res?.data || (res as any);
+    if (data && data.productId) {
+      return data;
     }
+    return {
+      productId: id,
+      productName: '',
+      totalItems: 0,
+      availableItems: 0,
+      isAvailable: false,
+      bookedDateRanges: [],
+    };
   },
 
   /**
@@ -405,7 +395,22 @@ export const catalogApi = {
    */
   calculateRental: async (req: RentalCalculationReq): Promise<RentalCalculationRes> => {
     try {
-      const res = await axiosClient.post<any, ApiResponse<RentalCalculationRes>>('/rental/calculate', req);
+      let cleanProductId: number | undefined = undefined;
+      if (typeof req.productId === 'number') {
+        cleanProductId = req.productId;
+      } else if (typeof req.productId === 'string') {
+        const match = req.productId.match(/\d+/);
+        if (match) {
+          cleanProductId = parseInt(match[0], 10);
+        }
+      }
+
+      const payload = {
+        ...req,
+        productId: cleanProductId ?? req.productId,
+      };
+
+      const res = await axiosClient.post<any, ApiResponse<RentalCalculationRes>>('/rental/calculate', payload);
       const data: RentalCalculationRes = res?.data || (res as any);
       if (data && data.totalAmount !== undefined) {
         return data;
@@ -421,7 +426,7 @@ export const catalogApi = {
       const found = mockProducts.find((p) => String(p.id) === String(req.productId));
       const pricePerDay = found?.pricePerDay ?? 500000;
       const rentalFee = pricePerDay * days;
-      const baseDeposit = found?.depositAmount ?? pricePerDay * 10;
+      const baseDeposit = found?.depositAmount ?? pricePerDay * 5;
 
       const tier = (req.customerTier || 'C1').toUpperCase();
       let depositRate = 0.40;

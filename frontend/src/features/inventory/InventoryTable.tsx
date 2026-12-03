@@ -4,7 +4,7 @@ import { VirtualTable } from '@/shared/ui/VirtualTable';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
 import { Button } from '@/shared/ui/button';
 import { Modal } from '@/shared/ui/Modal';
-import { formatCurrency } from '@/shared/lib/utils';
+import { formatCurrency, FALLBACK_PRODUCT_IMAGE } from '@/shared/lib/utils';
 import type { Product } from '@/entities/product/product.types';
 import { categories } from '@/entities/product/product.mock';
 import { toast } from 'sonner';
@@ -37,39 +37,13 @@ export function InventoryTable({ products, onEdit }: InventoryTableProps) {
     setSelectedProduct(product);
     setLoadingItems(true);
     try {
-      const pId = Number(product.id) || 1;
+      // Không ép Number("prod-1") -> NaN -> || 1 (khiến mọi sản phẩm đọc chung một kho)
+      const pId = product.id;
       const res = await merchantApi.getItemsByProductId(pId);
-      // Fallback seed if empty
-      if (res.length === 0) {
-        setItems([
-          {
-            id: 101,
-            productId: pId,
-            skuCode: `SKU-${product.id}-001`,
-            serialNumber: `SN-2024-${product.id}-A101`,
-            barcode: `893850123${product.id}1`,
-            status: 'AVAILABLE',
-            conditionScore: 98,
-            warehouseLocation: 'Kho Hà Nội - Kệ A1',
-            notes: 'Máy nguyên bản 99%, đủ hộp cáp sạc',
-          },
-          {
-            id: 102,
-            productId: pId,
-            skuCode: `SKU-${product.id}-002`,
-            serialNumber: `SN-2024-${product.id}-B202`,
-            barcode: `893850123${product.id}2`,
-            status: 'RENTED',
-            conditionScore: 95,
-            warehouseLocation: 'Kho Hà Nội - Kệ A1',
-            notes: 'Đang cho thuê hợp đồng #HD-8842',
-          },
-        ]);
-      } else {
-        setItems(res);
-      }
+      setItems(res || []);
     } catch {
       toast.error('Không thể tải danh sách thiết bị vật lý');
+      setItems([]);
     } finally {
       setLoadingItems(false);
     }
@@ -118,7 +92,7 @@ export function InventoryTable({ products, onEdit }: InventoryTableProps) {
       width: '35%',
       cell: (item: Product) => (
         <div className="flex items-center gap-3">
-          <img src={item.images[0]} alt="" className="h-10 w-10 rounded-lg object-cover bg-gray-100 shrink-0" />
+          <img src={item.images?.[0] ?? FALLBACK_PRODUCT_IMAGE} alt="" className="h-10 w-10 rounded-lg object-cover bg-gray-100 shrink-0" />
           <div className="min-w-0">
             <div className="font-semibold text-gray-900 text-sm line-clamp-1" title={item.name}>{item.name}</div>
             <div className="text-[11px] text-gray-400">ID: #{item.id}</div>
@@ -170,6 +144,7 @@ export function InventoryTable({ products, onEdit }: InventoryTableProps) {
             onClick={() => onEdit(item)}
             className="h-8 px-2 text-gray-600 hover:text-primary-600"
             title="Chỉnh sửa thông tin sản phẩm"
+            aria-label={`Chỉnh sửa ${item.name}`}
           >
             <Edit className="h-3.5 w-3.5" />
           </Button>
@@ -180,6 +155,7 @@ export function InventoryTable({ products, onEdit }: InventoryTableProps) {
             onClick={() => handleDeleteProduct(item)}
             className="h-8 px-2 text-gray-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
             title="Xóa sản phẩm"
+            aria-label={`Xóa ${item.name}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
@@ -309,6 +285,7 @@ export function InventoryTable({ products, onEdit }: InventoryTableProps) {
                                   : 'text-red-600 hover:bg-red-50 hover:border-red-200'
                               }`}
                               title={it.status === 'RENTED' ? 'Không thể xóa khi đang cho thuê' : 'Xóa thiết bị'}
+                              aria-label={it.status === 'RENTED' ? `Không thể xóa ${it.skuCode} khi đang cho thuê` : `Xóa thiết bị ${it.skuCode}`}
                             >
                               <Trash2 className="h-3 w-3" />
                             </Button>

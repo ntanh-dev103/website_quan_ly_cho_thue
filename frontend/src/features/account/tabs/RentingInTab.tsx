@@ -5,9 +5,9 @@ import {
   RefreshCw,
   ShieldCheck,
   FileCheck2,
-  Wrench,
   Check,
-  PackageCheck
+  PackageCheck,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { formatCurrency } from '@/shared/lib/utils';
@@ -17,21 +17,17 @@ import { contractApi } from '@/api/contract.api';
 import { ReturnInspectionModal } from '../components/ReturnInspectionModal';
 import { CircularRelistModal } from '../components/CircularRelistModal';
 import { ContractPdfModal } from '@/features/contract/ContractPdfModal';
-import { DamageAssessmentModal } from '@/features/contract/DamageAssessmentModal';
 import { toast } from 'sonner';
 
 type FilterTab = 'ALL' | 'PENDING_DEPOSIT' | 'ACTIVE' | 'RETURNED' | 'COMPLETED' | 'OVERDUE';
 
 export function RentingInTab() {
-  const { contracts, depositContract, returnContract, assessDamage } = useContractStore();
+  const { contracts, depositContract, returnContract } = useContractStore();
   const [activeStatusTab, setActiveStatusTab] = useState<FilterTab>('ALL');
 
   // Modals state
   const [selectedContractForPdf, setSelectedContractForPdf] = useState<Contract | null>(null);
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
-
-  const [selectedContractForInspection, setSelectedContractForInspection] = useState<Contract | null>(null);
-  const [isInspectionModalOpen, setIsInspectionModalOpen] = useState(false);
 
   const [selectedContractForReturn, setSelectedContractForReturn] = useState<Contract | null>(null);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
@@ -55,9 +51,9 @@ export function RentingInTab() {
       await contractApi.depositContract(contract.id);
       depositContract(contract.id);
       toast.success(`Đã xác nhận đặt cọc & kích hoạt hợp đồng ${contract.contractCode}!`);
-    } catch {
-      depositContract(contract.id);
-      toast.success(`Đã kích hoạt hợp đồng ${contract.contractCode}!`);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Không thể xác nhận đặt cọc. Vui lòng thử lại sau.';
+      toast.error(msg);
     }
   };
 
@@ -70,29 +66,15 @@ export function RentingInTab() {
   const handleReturnSuccess = async (contractId: string) => {
     try {
       await contractApi.returnItems(contractId, { actualReturnDate: new Date().toISOString() });
-    } catch {}
-    returnContract(contractId);
-    toast.success('Đã gửi yêu cầu trả máy! Chờ Merchant đối tác thẩm định hoàn cọc.');
+      returnContract(contractId);
+      toast.success('Đã gửi yêu cầu trả máy! Chờ Merchant đối tác thẩm định hoàn cọc.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Không thể gửi yêu cầu trả máy. Vui lòng thử lại sau.';
+      toast.error(msg);
+    }
   };
 
-  // Action 3: Open Damage Assessment modal
-  const handleOpenAssessment = (contract: Contract) => {
-    setSelectedContractForInspection(contract);
-    setIsInspectionModalOpen(true);
-  };
-
-  const handleConfirmAssessment = async (contractId: string, compensationFee: number, notes: string) => {
-    try {
-      await contractApi.assessDamage(contractId, {
-        compensationFee,
-        notes,
-        actualReturnDate: new Date().toISOString(),
-      });
-    } catch {}
-    assessDamage(contractId, compensationFee, notes);
-  };
-
-  // Action 4: Open PDF Viewer
+  // Action 3: Open PDF Viewer
   const handleOpenPdf = (contract: Contract) => {
     setSelectedContractForPdf(contract);
     setIsPdfModalOpen(true);
@@ -163,7 +145,7 @@ export function RentingInTab() {
             }`}
           >
             <span>{tab.label}</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
               activeStatusTab === tab.key ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
             }`}>
               {tab.count}
@@ -328,16 +310,12 @@ export function RentingInTab() {
                               </Button>
                             )}
 
-                            {/* If RETURNED: Damage Assessment & Deposit Refund */}
+                            {/* If RETURNED: Customer waits for lessor inspection */}
                             {isReturned && (
-                              <Button
-                                size="sm"
-                                onClick={() => handleOpenAssessment(contract)}
-                                className="bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold h-8 px-3 gap-1 shadow-xs"
-                              >
-                                <Wrench className="h-3.5 w-3.5" />
-                                <span>Thẩm định & Hoàn cọc</span>
-                              </Button>
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                                <Clock className="h-3.5 w-3.5" />
+                                <span>Chờ kiểm tra & hoàn cọc</span>
+                              </span>
                             )}
 
                           </div>
@@ -372,7 +350,7 @@ export function RentingInTab() {
             productName: selectedContractForReturn.product.name,
             productImage: selectedContractForReturn.product.imageUrl || selectedContractForReturn.product.images?.[0] || '',
             categoryName: 'Thiết bị công nghệ',
-            merchantName: 'RentNest Merchant',
+            merchantName: 'RentHub Merchant',
             startDate: new Date(selectedContractForReturn.startDate).toLocaleDateString('vi-VN'),
             endDate: new Date(selectedContractForReturn.endDate).toLocaleDateString('vi-VN'),
             remainingDays: selectedContractForReturn.totalDays,
@@ -392,17 +370,6 @@ export function RentingInTab() {
           }}
         />
       )}
-
-      {/* Damage Assessment & Settlement Modal */}
-      <DamageAssessmentModal
-        contract={selectedContractForInspection}
-        isOpen={isInspectionModalOpen}
-        onClose={() => {
-          setIsInspectionModalOpen(false);
-          setSelectedContractForInspection(null);
-        }}
-        onConfirm={handleConfirmAssessment}
-      />
 
       {/* Circular Relist Modal */}
       <CircularRelistModal

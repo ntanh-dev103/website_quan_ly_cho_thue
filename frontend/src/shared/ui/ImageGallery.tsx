@@ -38,17 +38,22 @@ export function ImageGallery({ images }: ImageGalleryProps) {
         {/* Navigation Arrows */}
         {images.length > 1 && (
           <>
+            {/* Trên thiết bị cảm ứng không có hover: luôn hiển thị; desktop mới ẩn tới khi hover/focus */}
             <button
+              type="button"
               onClick={handlePrev}
-              className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-800 shadow-md backdrop-blur-md opacity-0 transition-all hover:bg-white group-hover:opacity-100"
+              aria-label="Ảnh trước"
+              className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-800 shadow-md backdrop-blur-md transition-all hover:bg-white opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={handleNext}
-              className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-800 shadow-md backdrop-blur-md opacity-0 transition-all hover:bg-white group-hover:opacity-100"
+              aria-label="Ảnh tiếp theo"
+              className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-800 shadow-md backdrop-blur-md transition-all hover:bg-white opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </>
         )}

@@ -69,21 +69,8 @@ export interface UpdateUserTierReq {
 
 export const adminApi = {
   getStats: async (): Promise<AdminDashboardStatsDto> => {
-    try {
-      const response = await axiosClient.get('/admin/stats');
-      return response.data?.data || response.data;
-    } catch {
-      return {
-        totalUsersCount: 1248,
-        customerCount: 1120,
-        merchantCount: 128,
-        totalProductsCount: 856,
-        totalActiveContractsCount: 342,
-        totalPlatformRevenue: 185000000,
-        pendingMerchantApplicationsCount: 5,
-        occupancyRate: 46.8,
-      };
-    }
+    const response = await axiosClient.get('/admin/stats');
+    return response.data?.data || response.data;
   },
 
   getUsers: async (
@@ -93,76 +80,12 @@ export const adminApi = {
     page = 0,
     size = 20
   ): Promise<{ content: AdminUserDto[]; totalElements: number }> => {
-    try {
-      const params: Record<string, any> = { page, size };
-      if (role && role !== 'ALL') params.role = role;
-      if (isActive !== undefined) params.isActive = isActive;
-      if (search) params.search = search;
-      const response = await axiosClient.get('/admin/users', { params });
-      return response.data?.data || response.data;
-    } catch {
-      return {
-        content: [
-          {
-            id: 1,
-            username: 'admin',
-            email: 'admin@renthub.vn',
-            fullName: 'Quản trị viên Hệ thống',
-            role: 'ADMIN',
-            phone: '0901234567',
-            customerTier: 'C4',
-            merchantTier: 'M4',
-            verifiedIdentity: true,
-            isActive: true,
-            createdAt: '2026-01-01 08:00:00',
-          },
-          {
-            id: 2,
-            username: 'merchant_hanoi',
-            email: 'contact@hanoigear.vn',
-            fullName: 'Hà Nội Drone & Event Gear',
-            role: 'MERCHANT',
-            phone: '0988776655',
-            companyName: 'Công ty TNHH Hà Nội Gear',
-            taxCode: '0109988776',
-            customerTier: 'C2',
-            merchantTier: 'M2',
-            verifiedIdentity: true,
-            isActive: true,
-            createdAt: '2026-02-15 10:30:00',
-          },
-          {
-            id: 3,
-            username: 'nguyen_van_a',
-            email: 'nguyenvana@gmail.com',
-            fullName: 'Nguyễn Văn An',
-            role: 'CUSTOMER',
-            phone: '0912345678',
-            customerTier: 'C2',
-            merchantTier: 'M1',
-            verifiedIdentity: true,
-            isActive: true,
-            createdAt: '2026-03-01 14:20:00',
-          },
-          {
-            id: 4,
-            username: 'saigontech',
-            email: 'saigontech@rent.vn',
-            fullName: 'Công ty TNHH Thiết Bị Số Sài Gòn',
-            role: 'MERCHANT',
-            phone: '0933221100',
-            companyName: 'Công ty TNHH Thiết Bị Số Sài Gòn',
-            taxCode: '0308877665',
-            customerTier: 'C1',
-            merchantTier: 'M1',
-            verifiedIdentity: false,
-            isActive: true,
-            createdAt: '2026-03-10 16:45:00',
-          },
-        ],
-        totalElements: 4,
-      };
-    }
+    const params: Record<string, any> = { page, size };
+    if (role && role !== 'ALL') params.role = role;
+    if (isActive !== undefined) params.isActive = isActive;
+    if (search) params.search = search;
+    const response = await axiosClient.get('/admin/users', { params });
+    return response.data?.data || response.data;
   },
 
   toggleUserStatus: async (userId: number | string): Promise<AdminUserDto> => {

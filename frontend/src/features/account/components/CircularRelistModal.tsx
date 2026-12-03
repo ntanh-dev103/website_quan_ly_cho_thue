@@ -74,20 +74,22 @@ export function CircularRelistModal({ isOpen, onClose, onSuccess }: CircularReli
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
           {/* Select Item Currently In Renting In */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-gray-800">
+            <p className="text-sm font-semibold text-gray-800" id="circular-relist-label">
               Chọn thiết bị đang thuê cần chuyển tiếp:
-            </label>
+            </p>
             <div className="grid grid-cols-1 gap-2.5">
               {mockActiveRentals.filter(r => r.status === 'ACTIVE').map((rental) => {
                 const isSelected = rental.id === selectedRentalId;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={rental.id}
                     onClick={() => {
                       setSelectedRentalId(rental.id);
                       setDailyPrice(String(Math.round(rental.dailyRate * 0.9)));
                     }}
-                    className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                    aria-pressed={isSelected}
+                    className={`w-full text-left flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${
                       isSelected
                         ? 'border-primary-500 bg-primary-50/40 ring-2 ring-primary-500/20'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
@@ -112,7 +114,7 @@ export function CircularRelistModal({ isOpen, onClose, onSuccess }: CircularReli
                         Giá thuê gốc: {formatCurrency(rental.dailyRate)}/ngày
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

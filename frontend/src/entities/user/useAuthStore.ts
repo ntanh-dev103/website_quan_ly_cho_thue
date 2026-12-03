@@ -15,6 +15,8 @@ import {
 } from '@/entities/user/user.types';
 import { sleep } from '@/shared/lib/utils';
 import { authApi } from '@/api/auth.api';
+import { useGhostCartStore } from '@/entities/cart/useGhostCartStore';
+import { useWalletStore } from '@/entities/account/useWalletStore';
 
 // ===== Store Interface =====
 interface AuthStore {
@@ -89,28 +91,15 @@ function resolveRoleAndTier(email: string): {
 export const useAuthStore = create<AuthStore>()(
   persist(
     (set, get) => ({
-      // Initial state
-      role: 'CUSTOMER' as Role,
-      roles: ['CUSTOMER', 'MERCHANT'] as Role[],
-      tier: 'C2' as Tier,
-      customerTier: 'C2' as CustomerTier,
-      merchantTier: 'M2' as MerchantTier,
-      user: {
-        id: 'usr-renthub-demo',
-        email: 'duy.nguyen@renthub.vn',
-        name: 'Nguyễn Quốc Duy',
-        phone: '0912 345 678',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400',
-        address: 'Số 45, Đường Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-        companyName: 'DuyTech Media & Equipment Rental',
-        taxCode: '0318921832',
-        roles: ['CUSTOMER', 'MERCHANT'],
-        customerTier: 'C2',
-        merchantTier: 'M2',
-        verifiedIdentity: true,
-        createdAt: '2025-01-15T08:00:00Z',
-      },
-      isAuthenticated: true,
+      // Initial state: khách vãng lai. Mọi quyền phải đến từ login/register,
+      // không được suy ra từ state khởi tạo.
+      role: 'GUEST' as Role,
+      roles: ['GUEST'] as Role[],
+      tier: 'G1' as Tier,
+      customerTier: 'C1' as CustomerTier,
+      merchantTier: 'M1' as MerchantTier,
+      user: null,
+      isAuthenticated: false,
       isLoading: false,
 
       // Login
@@ -170,7 +159,13 @@ export const useAuthStore = create<AuthStore>()(
           console.info('Backend API chưa sẵn sàng hoặc ngoại lệ kết nối, chuyển sang chế độ Mock/Demo Auth:', apiErr?.message);
         }
 
-        // 2. Chế độ Mock Fallback (Đảm bảo đồ án luôn hoạt động mượt mà khi trình diễn offline)
+        // 2. Chế độ Mock Fallback — chỉ dùng cho phát triển/demo cục bộ.
+        // Ở production, không được phép cấp quyền khi backend không xác thực.
+        if (!import.meta.env.DEV) {
+          set({ isLoading: false });
+          throw new Error('Không thể kết nối máy chủ xác thực. Vui lòng thử lại sau.');
+        }
+
         await sleep(400);
         const { role, tier, roles, customerTier, merchantTier } = resolveRoleAndTier(email);
         const mockUser: User = {
@@ -287,7 +282,12 @@ export const useAuthStore = create<AuthStore>()(
           console.info('Backend register offline, fallback to mock register:', apiErr?.message);
         }
 
-        // 2. Mock Fallback
+        // 2. Mock Fallback — chỉ dùng cho phát triển/demo cục bộ.
+        if (!import.meta.env.DEV) {
+          set({ isLoading: false });
+          throw new Error('Không thể kết nối máy chủ xác thực. Vui lòng thử lại sau.');
+        }
+
         await sleep(500);
         const tier: Tier = role === 'CUSTOMER' ? 'C1' : 'M1';
         const roles: Role[] = [role];
@@ -323,6 +323,12 @@ export const useAuthStore = create<AuthStore>()(
       logout: () => {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        try {
+          useGhostCartStore.getState().clearCart();
+          useWalletStore.getState().resetWallet();
+        } catch {
+          // ignore cleanup errors if any
+        }
         set({
           role: 'GUEST',
           roles: ['GUEST'],

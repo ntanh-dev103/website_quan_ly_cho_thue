@@ -152,7 +152,7 @@ export function HeroSection({ onStartRental }: HeroSectionProps) {
 
           {/* RIGHT COLUMN: Interactive Live Estimator (Telemetry & Core Business Logic) */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-gray-200/90 bg-[#F8FAFC] p-5 sm:p-6 shadow-sm">
+            <div className="rounded-2xl border border-gray-200/90 bg-slate-50 p-5 sm:p-6 shadow-sm">
               
               {/* Estimator Header */}
               <div className="flex items-center justify-between pb-4 border-b border-gray-200/80 mb-5">
@@ -296,7 +296,7 @@ export function HeroSection({ onStartRental }: HeroSectionProps) {
               <button
                 type="button"
                 onClick={handleAddEstimatedItem}
-                className="w-full h-11 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-98 cursor-pointer"
+                className="w-full h-11 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Thêm món này vào giỏ thuê</span>

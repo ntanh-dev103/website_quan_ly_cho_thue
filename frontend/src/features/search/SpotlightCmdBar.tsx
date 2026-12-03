@@ -4,7 +4,7 @@ import { Search, X, Package, Layers, FileText, ArrowRight, CornerDownLeft } from
 import { catalogApi } from '@/api/catalog.api';
 import { categories } from '@/entities/product/product.mock';
 import { type Product } from '@/entities/product/product.types';
-import { formatCurrency } from '@/shared/lib/utils';
+import { formatCurrency, FALLBACK_PRODUCT_IMAGE } from '@/shared/lib/utils';
 
 interface SpotlightCmdBarProps {
   isOpen: boolean;
@@ -33,7 +33,9 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
   const [query, setQuery] = useState('');
   const [apiProducts, setApiProducts] = useState<Product[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   // Auto-focus input on open
   useEffect(() => {
@@ -109,6 +111,27 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
     navigate(url);
   };
 
+  /**
+   * Điều hướng bằng bàn phím trên danh sách role="option".
+   * Không đổi cấu trúc JSX (nhiều section khác nhau) — chỉ đánh dấu option đang active
+   * và đồng bộ aria-selected + aria-activedescendant cho trình đọc màn hình.
+   */
+  const moveActiveOption = (nextIndex: number) => {
+    const options = Array.from(
+      listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []
+    );
+    if (options.length === 0) return;
+
+    const clamped = Math.max(0, Math.min(nextIndex, options.length - 1));
+    options.forEach((el, i) => {
+      el.id = `spotlight-option-${i}`;
+      el.setAttribute('aria-selected', i === clamped ? 'true' : 'false');
+      el.classList.toggle('bg-gray-100', i === clamped);
+    });
+    options[clamped]?.scrollIntoView({ block: 'nearest' });
+    setActiveIndex(clamped);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-gray-900/60 backdrop-blur-md animate-fade-in"
@@ -129,22 +152,48 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
             type="text"
             id="spotlight-search-input"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(-1);
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && normalizedQuery) {
-                handleSelect(`/catalog?q=${encodeURIComponent(normalizedQuery)}`);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                moveActiveOption(activeIndex + 1);
+                return;
+              }
+              if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                moveActiveOption(activeIndex - 1);
+                return;
+              }
+              if (e.key === 'Enter') {
+                const options = listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [];
+                if (activeIndex >= 0 && options[activeIndex]) {
+                  e.preventDefault();
+                  options[activeIndex].click();
+                  return;
+                }
+                if (normalizedQuery) {
+                  handleSelect(`/catalog?q=${encodeURIComponent(normalizedQuery)}`);
+                }
               }
             }}
             placeholder="Tìm thiết bị, danh mục, trang... (VD: máy ảnh, vest, ô tô)"
-            className="w-full bg-transparent text-base font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none"
+            className="w-full bg-transparent text-base font-medium text-gray-900 placeholder:text-gray-600 focus:outline-none"
             aria-label="Từ khóa tìm kiếm"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="spotlight-results"
+            aria-autocomplete="list"
+            aria-activedescendant={activeIndex >= 0 ? `spotlight-option-${activeIndex}` : undefined}
             autoComplete="off"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="p-1 rounded-md text-gray-400 hover:text-gray-600 mr-2"
+              className="p-1 rounded-md text-gray-600 hover:text-gray-600 mr-2"
               aria-label="Xóa từ khóa"
             >
               <X className="h-4 w-4" />
@@ -156,12 +205,18 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
         </div>
 
         {/* Results List */}
-        <div className="max-h-[60vh] overflow-y-auto p-3 space-y-4" role="listbox">
+        <div
+          ref={listRef}
+          id="spotlight-results"
+          className="max-h-[60vh] overflow-y-auto p-3 space-y-4"
+          role="listbox"
+          aria-label="Kết quả tìm kiếm"
+        >
 
           {/* Section: Sản phẩm */}
           {(matchingProducts.length > 0 || showPopularProducts) && (
             <div>
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 <Package className="h-3.5 w-3.5 text-primary-500" aria-hidden="true" />
                 <span>
                   {normalizedQuery
@@ -183,7 +238,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={p.images[0]}
+                          src={p.images?.[0] ?? FALLBACK_PRODUCT_IMAGE}
                           alt={p.name}
                           className="w-10 h-10 rounded-lg object-cover bg-gray-100 shrink-0"
                           onError={(e) => {
@@ -195,7 +250,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
                           <span className="text-sm font-semibold text-gray-900 group-hover:text-primary-600 block truncate">
                             {p.name}
                           </span>
-                          <span className="text-xs text-gray-400 block truncate">
+                          <span className="text-xs text-gray-600 block truncate">
                             {p.merchant.name} • {p.district || p.city}
                           </span>
                         </div>
@@ -204,7 +259,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
                         <span className="text-xs font-bold text-primary-600">
                           {formatCurrency(p.pricePerDay)}/ngày
                         </span>
-                        <CornerDownLeft className="h-3.5 w-3.5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
+                        <CornerDownLeft className="h-3.5 w-3.5 text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
                       </div>
                     </div>
                   ))}
@@ -225,7 +280,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
                     <span className="font-semibold text-gray-900">"{query}"</span>{' '}
                     trong danh mục
                   </span>
-                  <ArrowRight className="ml-auto h-4 w-4 text-gray-400 group-hover:text-primary-600 transition-colors" aria-hidden="true" />
+                  <ArrowRight className="ml-auto h-4 w-4 text-gray-600 group-hover:text-primary-600 transition-colors" aria-hidden="true" />
                 </div>
               )}
             </div>
@@ -234,7 +289,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
           {/* Section: Danh mục */}
           {matchingCategories.length > 0 && (
             <div>
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 <Layers className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
                 <span>Danh mục</span>
               </div>
@@ -255,7 +310,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
                         {c.name}
                       </span>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-primary-600 transition-colors" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 text-gray-600 group-hover:text-primary-600 transition-colors" aria-hidden="true" />
                   </div>
                 ))}
               </div>
@@ -265,7 +320,7 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
           {/* Section: Trang điều hướng */}
           {matchingPages.length > 0 && (
             <div>
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 <FileText className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
                 <span>Trang & Lối tắt</span>
               </div>
@@ -282,9 +337,9 @@ export function SpotlightCmdBar({ isOpen, onClose }: SpotlightCmdBarProps) {
                       <span className="text-sm font-medium text-gray-800 group-hover:text-primary-600 block">
                         {pg.title}
                       </span>
-                      <span className="text-xs text-gray-400 block truncate">{pg.description}</span>
+                      <span className="text-xs text-gray-600 block truncate">{pg.description}</span>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-primary-600 transition-colors shrink-0 ml-3" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 text-gray-600 group-hover:text-primary-600 transition-colors shrink-0 ml-3" aria-hidden="true" />
                   </div>
                 ))}
               </div>

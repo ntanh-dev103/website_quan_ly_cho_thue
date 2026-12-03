@@ -7,18 +7,20 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Optional;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
 @RequiredArgsConstructor
 public class IdempotencyFilter extends OncePerRequestFilter {
 
@@ -34,34 +36,61 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         }
 
         String idempotencyKeyHeader = request.getHeader("Idempotency-Key");
-        if (idempotencyKeyHeader == null || idempotencyKeyHeader.isEmpty()) {
-            // Optional: You could reject requests that require it, but we'll let it pass or handle it in specific controllers
+        if (idempotencyKeyHeader == null || idempotencyKeyHeader.trim().isEmpty()) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        Optional<IdempotencyKey> existingKeyOpt = idempotencyKeyRepository.findById(idempotencyKeyHeader);
+        // Scope idempotency key by authenticated user and URI to prevent cross-user replay
+        String principal = "anonymous";
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            principal = auth.getName();
+        }
+
+        String rawKey = principal + ":" + request.getRequestURI() + ":" + idempotencyKeyHeader.trim();
+        String scopedKey = hashKey(rawKey);
+
+        Optional<IdempotencyKey> existingKeyOpt = idempotencyKeyRepository.findById(scopedKey);
         if (existingKeyOpt.isPresent()) {
             IdempotencyKey existingKey = existingKeyOpt.get();
-            response.setStatus(existingKey.getResponseStatus());
-            response.setContentType("application/json");
-            response.getWriter().write(existingKey.getResponseBody());
-            return;
+            // Only replay successful cached responses (200..299)
+            if (existingKey.getResponseStatus() != null && existingKey.getResponseStatus() >= 200 && existingKey.getResponseStatus() < 300) {
+                response.setStatus(existingKey.getResponseStatus());
+                response.setContentType("application/json");
+                response.getWriter().write(existingKey.getResponseBody());
+                return;
+            }
         }
 
         ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
         filterChain.doFilter(request, responseWrapper);
 
-        String responseBody = new String(responseWrapper.getContentAsByteArray(), StandardCharsets.UTF_8);
         int status = responseWrapper.getStatus();
-
-        IdempotencyKey newKey = IdempotencyKey.builder()
-                .idempotencyKey(idempotencyKeyHeader)
-                .responseBody(responseBody)
-                .responseStatus(status)
-                .build();
-                
-        idempotencyKeyRepository.save(newKey);
+        // Only cache successful idempotent operations
+        if (status >= 200 && status < 300) {
+            String responseBody = new String(responseWrapper.getContentAsByteArray(), StandardCharsets.UTF_8);
+            IdempotencyKey newKey = IdempotencyKey.builder()
+                    .idempotencyKey(scopedKey)
+                    .responseBody(responseBody)
+                    .responseStatus(status)
+                    .build();
+            try {
+                idempotencyKeyRepository.save(newKey);
+            } catch (Exception ignored) {
+                // Ignore collision if parallel save occurs
+            }
+        }
         responseWrapper.copyBodyToResponse();
+    }
+
+    private String hashKey(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            return String.valueOf(input.hashCode());
+        }
     }
 }

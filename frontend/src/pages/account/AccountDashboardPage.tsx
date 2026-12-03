@@ -46,13 +46,11 @@ export function AccountDashboardPage() {
   const { 
     user, 
     role, 
-    roles,
     tier, 
     customerTier, 
     merchantTier, 
     hasRole, 
-    logout, 
-    setRoleAndTier 
+    logout
   } = useAuthStore();
 
   const activeCTier = tier.startsWith('C') ? tier : customerTier;
@@ -80,16 +78,9 @@ export function AccountDashboardPage() {
   const isMerchantOnly = isMerchant && !isCustomer && role !== 'ADMIN';
   const isAdmin = role === 'ADMIN';
 
-  // Handler to enable Personal Rental capability (Kích hoạt Cá nhân cho thuê)
+  // Handler to navigate to merchant registration for Personal Rental capability
   const handleEnablePersonalRental = () => {
-    const currentRoles = roles && roles.length > 0 ? roles : [role];
-    const nextRoles: any = Array.from(new Set([...currentRoles, 'MERCHANT', 'CUSTOMER']));
-    setRoleAndTier('CUSTOMER', tier, nextRoles, customerTier, merchantTier || 'M1');
-    toast.success('🎉 Kích hoạt Kênh Cá Nhân Cho Thuê thành công!', {
-      description: 'Bạn đã trở thành Hội viên Tuần hoàn Kép. Tab "Cho thuê RA" đã sẵn sàng trong menu!',
-      duration: 5000,
-    });
-    handleSelectTab('renting-out');
+    navigate('/register?role=merchant');
   };
 
   const handleSelectTab = (tab: string) => {
@@ -311,7 +302,7 @@ export function AccountDashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex flex-col font-sans">
+    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
       
       {/* ACCOUNT FLOW & PERSONAL RENTAL STATUS BAR */}
       <div className="bg-white border-b border-gray-200/90 px-4 py-2.5 sticky top-16 z-30 shadow-2xs">
@@ -520,7 +511,7 @@ export function AccountDashboardPage() {
         </aside>
 
         {/* RIGHT MAIN CONTENT (flex-1, bg #F9FAFB, p-6) */}
-        <main className="flex-1 bg-[#F9FAFB] p-4 sm:p-6 lg:p-8 min-w-0">
+        <main className="flex-1 bg-gray-50 p-4 sm:p-6 lg:p-8 min-w-0">
           
           {/* Header breadcrumb & section indicator */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
